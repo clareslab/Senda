@@ -1,7 +1,12 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { AuthenticatedUser } from "../../shared/types/api";
-import { ApiRequestError, createSession, fetchAuthenticatedUser } from "../services/api";
+import {
+  ApiRequestError,
+  completeOnboarding as requestOnboardingCompletion,
+  createSession,
+  fetchAuthenticatedUser,
+} from "../services/api";
 import { getInitData } from "../services/telegram";
 
 export type AuthState =
@@ -9,10 +14,16 @@ export type AuthState =
   | { status: "authenticated"; user: AuthenticatedUser }
   | { status: "error"; code: string; message: string };
 
+export interface AuthenticatedSession {
+  state: AuthState;
+  isCompletingOnboarding: boolean;
+  completeOnboarding: () => Promise<boolean>;
+}
+
 const TELEGRAM_REQUIRED_MESSAGE =
   "Abra o Habit App dentro do Telegram para validar sua sessão.";
 
-export function useAuthenticatedUser(): AuthState {
+export function useAuthenticatedUser(): AuthenticatedSession {
   const initData = getInitData();
   const [state, setState] = useState<AuthState>(() =>
     initData
@@ -23,6 +34,8 @@ export function useAuthenticatedUser(): AuthState {
           message: TELEGRAM_REQUIRED_MESSAGE,
         },
   );
+  const [isCompletingOnboarding, setIsCompletingOnboarding] = useState(false);
+  const sessionToken = useRef<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -32,7 +45,10 @@ export function useAuthenticatedUser(): AuthState {
     }
 
     createSession(initData, controller.signal)
-      .then((session) => fetchAuthenticatedUser(session.token, controller.signal))
+      .then((session) => {
+        sessionToken.current = session.token;
+        return fetchAuthenticatedUser(session.token, controller.signal);
+      })
       .then((user) => {
         setState({ status: "authenticated", user });
       })
@@ -56,5 +72,35 @@ export function useAuthenticatedUser(): AuthState {
     return () => controller.abort();
   }, [initData]);
 
-  return state;
+  const completeOnboarding = useCallback(async (): Promise<boolean> => {
+    const token = sessionToken.current;
+
+    if (!token) {
+      return false;
+    }
+
+    setIsCompletingOnboarding(true);
+
+    try {
+      const user = await requestOnboardingCompletion(token);
+      setState({ status: "authenticated", user });
+      return true;
+    } catch (error: unknown) {
+      if (error instanceof ApiRequestError) {
+        setState({ status: "error", code: error.code, message: error.message });
+        return false;
+      }
+
+      setState({
+        status: "error",
+        code: "REQUEST_FAILED",
+        message: "Não foi possível salvar seu progresso. Tente novamente.",
+      });
+      return false;
+    } finally {
+      setIsCompletingOnboarding(false);
+    }
+  }, []);
+
+  return { state, isCompletingOnboarding, completeOnboarding };
 }

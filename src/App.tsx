@@ -7,6 +7,7 @@ import { LoadingState } from "./components/LoadingState";
 import { useAppSection } from "./hooks/useAppSection";
 import { useAuthenticatedUser } from "./hooks/useAuthenticatedUser";
 import { CalendarPage } from "./pages/CalendarPage";
+import { OnboardingPage } from "./pages/OnboardingPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ProgressPage } from "./pages/ProgressPage";
 import { TodayPage } from "./pages/TodayPage";
@@ -17,15 +18,30 @@ export function App() {
     initializeTelegram();
   }, []);
 
-  const authState = useAuthenticatedUser();
+  const {
+    state: authState,
+    isCompletingOnboarding,
+    completeOnboarding,
+  } = useAuthenticatedUser();
   const { activeSection, selectSection } = useAppSection();
+
+  const isOnboarding =
+    authState.status === "authenticated" && !authState.user.onboardingCompleted;
+
+  const title = isOnboarding
+    ? "Bem-vindo"
+    : getSectionLabel(activeSection);
+  const subtitle = isOnboarding
+    ? "Vamos começar?"
+    : getSectionSubtitle(activeSection);
 
   return (
     <AppShell
       activeSection={activeSection}
       onSelectSection={selectSection}
-      title={getSectionLabel(activeSection)}
-      subtitle={getSectionSubtitle(activeSection)}
+      title={title}
+      subtitle={subtitle}
+      hideNavigation={isOnboarding}
     >
       {authState.status === "loading" ? (
         <LoadingState message="Validando sua autenticação do Telegram..." />
@@ -39,7 +55,16 @@ export function App() {
         />
       ) : null}
 
-      {authState.status === "authenticated" ? (
+      {authState.status === "authenticated" && isOnboarding ? (
+        <OnboardingPage
+          onComplete={() => {
+            void completeOnboarding();
+          }}
+          isSubmitting={isCompletingOnboarding}
+        />
+      ) : null}
+
+      {authState.status === "authenticated" && !isOnboarding ? (
         <>
           {activeSection === "today" ? <TodayPage /> : null}
           {activeSection === "calendar" ? <CalendarPage /> : null}

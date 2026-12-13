@@ -236,6 +236,104 @@ describe("API", () => {
     });
   });
 
+  it("conclui o onboarding do usuário", async () => {
+    const initData = await buildInitData({
+      user: { id: 42, first_name: "Ana", username: "ana" },
+      botToken: TEST_BOT_TOKEN,
+    });
+    const sessionToken = await createTestSession(initData);
+
+    const response = await worker.fetch(
+      apiRequest("/api/v1/me", {
+        method: "PATCH",
+        sessionToken,
+        body: { onboardingCompleted: true },
+      }),
+      testEnv,
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      success: true,
+      error: null,
+      data: { onboardingCompleted: true },
+    });
+
+    const profileResponse = await worker.fetch(
+      apiRequest("/api/v1/me", { sessionToken }),
+      testEnv,
+    );
+
+    await expect(profileResponse.json()).resolves.toMatchObject({
+      data: { onboardingCompleted: true },
+    });
+  });
+
+  it("rejeita onboardingCompleted com tipo inválido", async () => {
+    const initData = await buildInitData({
+      user: { id: 42, first_name: "Ana" },
+      botToken: TEST_BOT_TOKEN,
+    });
+    const sessionToken = await createTestSession(initData);
+
+    const response = await worker.fetch(
+      apiRequest("/api/v1/me", {
+        method: "PATCH",
+        sessionToken,
+        body: { onboardingCompleted: "sim" },
+      }),
+      testEnv,
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      success: false,
+      error: { code: "VALIDATION_ERROR" },
+    });
+  });
+
+  it("rejeita corpo inválido em PATCH /me", async () => {
+    const initData = await buildInitData({
+      user: { id: 42, first_name: "Ana" },
+      botToken: TEST_BOT_TOKEN,
+    });
+    const sessionToken = await createTestSession(initData);
+
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v1/me", {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${sessionToken}`,
+          "Content-Type": "application/json",
+        },
+        body: "{conteudo-invalido",
+      }),
+      testEnv,
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      success: false,
+      error: { code: "VALIDATION_ERROR" },
+    });
+  });
+
+  it("rejeita PATCH /me sem autenticação", async () => {
+    const response = await worker.fetch(
+      apiRequest("/api/v1/me", {
+        method: "PATCH",
+        body: { onboardingCompleted: true },
+      }),
+      testEnv,
+    );
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({
+      success: false,
+      error: { code: "AUTH_REQUIRED" },
+    });
+  });
+
   it("rejeita initData bruto nas rotas protegidas", async () => {
     const initData = await buildInitData({
       user: { id: 42, first_name: "Ana" },

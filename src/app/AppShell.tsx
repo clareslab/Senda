@@ -8,6 +8,7 @@ interface AppShellProps {
   onSelectSection: (section: AppSection) => void;
   title: string;
   subtitle?: string;
+  hideNavigation?: boolean;
   children: ReactNode;
 }
 
@@ -16,6 +17,7 @@ export function AppShell({
   onSelectSection,
   title,
   subtitle,
+  hideNavigation = false,
   children,
 }: AppShellProps) {
   return (
@@ -31,7 +33,12 @@ export function AppShell({
         </header>
         <main className="flex flex-1 flex-col gap-4 pb-6">{children}</main>
       </div>
-      <BottomNavigation activeSection={activeSection} onSelect={onSelectSection} />
+      {hideNavigation ? null : (
+        <BottomNavigation
+          activeSection={activeSection}
+          onSelect={onSelectSection}
+        />
+      )}
     </div>
   );
 }

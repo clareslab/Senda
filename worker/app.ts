@@ -7,7 +7,7 @@ import { jsonError } from "./lib/responses";
 import { applyCorsHeaders, isOriginAllowed } from "./middleware/cors";
 import { handleCreateSession, handleRevokeSession } from "./routes/auth";
 import { handleHealth, handleLiveness } from "./routes/health";
-import { handleMe } from "./routes/me";
+import { handleMe, handleUpdateMe } from "./routes/me";
 import { handleTelegramWebhook } from "./routes/telegramWebhook";
 
 interface AppVariables {
@@ -163,6 +163,10 @@ app.delete("/api/v1/auth/session", (context) =>
 
 app.get("/api/v1/me", (context) => handleMe(context.req.raw, context.env));
 
+app.patch("/api/v1/me", (context) =>
+  handleUpdateMe(context.req.raw, context.env),
+);
+
 app.post("/api/v1/telegram/webhook", (context) =>
   handleTelegramWebhook(context.req.raw, context.env),
 );
@@ -171,8 +175,8 @@ app.on(NON_READ_METHODS, "/api/v1/health", () => {
   throw methodNotAllowed("GET");
 });
 
-app.on(NON_READ_METHODS, "/api/v1/me", () => {
-  throw methodNotAllowed("GET");
+app.on(["POST", "PUT", "DELETE"], "/api/v1/me", () => {
+  throw methodNotAllowed("GET, PATCH");
 });
 
 app.on(["GET", "PUT", "PATCH", "DELETE"], "/api/v1/telegram/webhook", () => {

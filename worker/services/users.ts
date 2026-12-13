@@ -64,3 +64,20 @@ export async function findUserById(
 
   return row ?? null;
 }
+
+export async function updateOnboardingCompleted(
+  db: D1Database,
+  userId: number,
+  completed: boolean,
+): Promise<boolean> {
+  const result = await db
+    .prepare(
+      `UPDATE users
+       SET onboarding_completed = ?, updated_at = ?
+       WHERE id = ?`,
+    )
+    .bind(completed ? 1 : 0, new Date().toISOString(), userId)
+    .run();
+
+  return (result.meta.changes ?? 0) > 0;
+}

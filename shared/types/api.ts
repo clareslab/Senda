@@ -31,6 +31,10 @@ export interface SessionCredentials {
   expiresAt: string;
 }
 
+export interface UpdateProfilePayload {
+  onboardingCompleted: boolean;
+}
+
 export interface HealthStatus {
   status: "healthy";
 }

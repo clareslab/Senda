@@ -2,6 +2,7 @@ import type {
   ApiResponse,
   AuthenticatedUser,
   SessionCredentials,
+  UpdateProfilePayload,
 } from "../../shared/types/api";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "/api/v1").replace(
@@ -139,6 +140,34 @@ export async function fetchAuthenticatedUser(
       headers: {
         Authorization: `Bearer ${sessionToken}`,
       },
+    },
+    signal,
+  );
+
+  if (!isAuthenticatedUser(data)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "A resposta do usuário é inválida.",
+    );
+  }
+
+  return data;
+}
+
+export async function completeOnboarding(
+  sessionToken: string,
+  signal?: AbortSignal,
+): Promise<AuthenticatedUser> {
+  const payload: UpdateProfilePayload = { onboardingCompleted: true };
+  const data = await requestData(
+    "/me",
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${sessionToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
     },
     signal,
   );
