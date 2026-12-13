@@ -34,9 +34,11 @@ tamanho, deduplica `update_id` e recupera falhas. As quatro migrations da Fase 1
 são aplicadas automaticamente nos testes. O fluxo de sessão (criação, uso e
 revogação) é validado também no runtime real com `npm run smoke:local`.
 
-O deploy remoto permanece bloqueado enquanto `wrangler.toml` contiver os
-placeholders de URL, username e D1. O registro do webhook e a publicação dependem
-de credenciais e domínio externos descritos em `docs/DEVELOPMENT.md`.
+O ambiente de staging está publicado em
+`https://habit-app-staging.fvclares.workers.dev`, com D1 próprio, migrations
+aplicadas, secrets instalados e webhook do bot registrado; o botão do menu do
+bot abre o Mini App nesse endereço. Os ambientes `development` e `production`
+mantêm placeholders e seguem bloqueados até receberem URL e D1 próprios.
 
 ## Regras de trabalho
 

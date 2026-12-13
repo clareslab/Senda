@@ -268,15 +268,30 @@ boas-vindas e um botão `web_app` apontando para `APP_BASE_URL`. O `update_id` �
 deduplicado no D1 e falhas podem ser recuperadas sem repetir execuções
 concorrentes.
 
-## 9. Pendências externas da Fase 1
+## 9. Ambientes publicados
 
-- `database_id` real dos D1 `development`, `staging` e `production`.
-- Domínio/URL pública do Mini App (`APP_BASE_URL`) — obrigatória para o Telegram.
-- `TELEGRAM_BOT_USERNAME` real e registro do webhook.
-- Instalação dos secrets de cada ambiente no Cloudflare.
+### Staging
+
+- Worker: `habit-app-staging`
+- URL: `https://habit-app-staging.fvclares.workers.dev`
+- D1: `habit-app-staging` (`f5e792cd-0158-46a2-a92c-b0f63dba3864`)
+- Migrations `0001` a `0004` aplicadas.
+- Secrets `TELEGRAM_BOT_TOKEN` e `TELEGRAM_WEBHOOK_SECRET` instalados.
+- Webhook registrado em `https://habit-app-staging.fvclares.workers.dev/api/v1/telegram/webhook`.
+- Bot: `Verde21bot`, com botão do menu apontando para a URL do Mini App.
+
+O ambiente `development` e o ambiente `production` continuam com placeholders e
+bloqueados pelo preflight.
+
+## 10. Pendências externas da Fase 1
+
+- `database_id` real dos D1 `development` e `production`.
+- URL pública do Mini App em `development` e `production` — obrigatória para o Telegram.
+- Instalação dos secrets de `development` e `production` no Cloudflare.
 - Revogação e rotação de qualquer token do bot que tenha sido exposto.
+- Domínio próprio (além de `workers.dev`) para o Mini App em produção.
 
-## 10. Política de mudanças
+## 11. Política de mudanças
 
 Se houver conflito entre uma decisão de implementação e o PRD:
 1. Parar a implementação afetada.
