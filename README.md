@@ -31,7 +31,8 @@ com API `/api/v1` rodam localmente. O roteamento usa Hono. A autenticação troc
 `initData` por um token de sessão opaco de 30 minutos; somente o hash SHA-256 do
 token é persistido no D1. O webhook aceita mensagens privadas, valida schema e
 tamanho, deduplica `update_id` e recupera falhas. As quatro migrations da Fase 1
-são aplicadas automaticamente nos testes.
+são aplicadas automaticamente nos testes. O fluxo de sessão (criação, uso e
+revogação) é validado também no runtime real com `npm run smoke:local`.
 
 O deploy remoto permanece bloqueado enquanto `wrangler.toml` contiver os
 placeholders de URL, username e D1. O registro do webhook e a publicação dependem
@@ -91,6 +92,7 @@ npm run typecheck
 npm run build
 npm run lint
 npm run verify       # gates completos usados pelo deploy
+npm run smoke:local  # smoke test do Worker local (exige `npm run dev:worker` ativo)
 ```
 
 O deploy exige uma configuração remota real e um ambiente explícito:

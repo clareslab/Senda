@@ -118,6 +118,7 @@ npm run lint                # ESLint
 npm run verify              # lint + typecheck + scan de segredos + build + testes
 npm run check:secrets       # scan do working tree e do histórico Git
 npm run test:bundle         # garante que secrets do Worker não estão no bundle
+npm run smoke:local         # smoke test do Worker local (exige dev:worker ativo)
 ```
 
 `npm run verify` é o gate obrigatório executado antes de qualquer deploy.
@@ -180,11 +181,26 @@ O Vite encaminha `/api` ao Wrangler (`http://127.0.0.1:8787`), portanto
 
 ### 6.1 Autenticação local
 
-O `initData` só existe dentro do Telegram. Para validar o fluxo completo localmente:
+O `initData` real só existe dentro do Telegram, mas o backend pode ser validado
+localmente: o smoke test assina um `initData` de teste com o token do bot
+definido em `.dev.vars` e exercita a troca por sessão, o uso do token e a
+revogação.
 
-1. publique o Mini App em uma URL HTTPS;
-2. configure `APP_BASE_URL` e `CORS_ALLOWED_ORIGINS` com essa URL;
-3. abra o Mini App pelo botão do bot.
+1. Mantenha `npm run dev:worker` em execução;
+2. em outro terminal, execute:
+
+```bash
+npm run smoke:local
+```
+
+O script verifica `GET /api/v1/live`, `GET /api/v1/health`, a criação da
+sessão, o acesso a `GET /api/v1/me`, a revogação e a rejeição de requisição com
+segredo de webhook inválido. Nenhum segredo é impresso e nenhuma mensagem é
+enviada ao Telegram.
+
+Para validar a entrega dentro do app, publique o Mini App em uma URL HTTPS,
+configure `APP_BASE_URL` e `CORS_ALLOWED_ORIGINS` com essa URL e abra o app
+pelo botão do bot.
 
 O frontend troca o `initData` por um token opaco de 30 minutos. O D1 recebe
 somente o hash SHA-256 do token. O `initData` é rejeitado quando possui mais de
