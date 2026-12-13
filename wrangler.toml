@@ -50,9 +50,9 @@ name = "habit-app-staging"
 
 [env.staging.vars]
 APP_ENV = "staging"
-APP_BASE_URL = "https://replace-with-staging-mini-app.example"
+APP_BASE_URL = "https://habit-app-staging.fvclares.workers.dev"
 TELEGRAM_BOT_USERNAME = "Verde21bot"
-CORS_ALLOWED_ORIGINS = "https://replace-with-staging-mini-app.example"
+CORS_ALLOWED_ORIGINS = "https://habit-app-staging.fvclares.workers.dev"
 
 [env.staging.secrets]
 required = ["TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET"]
@@ -60,7 +60,7 @@ required = ["TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET"]
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "habit-app-staging"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "f5e792cd-0158-46a2-a92c-b0f63dba3864"
 migrations_dir = "database/migrations"
 
 [env.staging.assets]
