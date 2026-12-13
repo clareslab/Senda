@@ -4,6 +4,5 @@ export interface Env {
   TELEGRAM_BOT_USERNAME: string;
   APP_BASE_URL: string;
   TELEGRAM_WEBHOOK_SECRET: string;
-  TELEGRAM_AUTH_MAX_AGE_SECONDS?: string;
   CORS_ALLOWED_ORIGINS?: string;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import type { AuthenticatedUser } from "../../shared/types/api";
-import { ApiRequestError, fetchAuthenticatedUser } from "../services/api";
+import { ApiRequestError, createSession, fetchAuthenticatedUser } from "../services/api";
 import { getInitData } from "../services/telegram";
 
 export type AuthState =
@@ -28,7 +28,8 @@ export function useAuthenticatedUser(): AuthState {
       return () => controller.abort();
     }
 
-    fetchAuthenticatedUser(initData, controller.signal)
+    createSession(initData, controller.signal)
+      .then((session) => fetchAuthenticatedUser(session.token, controller.signal))
       .then((user) => {
         setState({ status: "authenticated", user });
       })

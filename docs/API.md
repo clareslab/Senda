@@ -6,7 +6,9 @@
 - Datas de negócio em `YYYY-MM-DD`.
 - Horários locais em `HH:mm`.
 - Erros padronizados.
-- Autenticação por `Authorization: tma <initData>`.
+- Autenticação protegida por `Authorization: Bearer <session-token>`.
+- A troca de `initData` por sessão ocorre em `POST /auth/session`.
+- Respostas autenticadas usam `Cache-Control: no-store, private`.
 - Identidade obtida no backend; nunca aceitar `user_id` do cliente como autoridade.
 
 Resposta de sucesso:
@@ -23,12 +25,42 @@ Resposta de erro:
 }
 ```
 
+## Sessões
+
+### `POST /auth/session`
+
+Troca o `initData` assinado do Telegram por uma sessão própria. Exige o
+cabeçalho `X-Telegram-Init-Data`; `initData` não é aceito no corpo, query string
+ou em logs.
+
+O `auth_date` deve ter no máximo 3600 segundos. A resposta contém um token
+opaco aleatório e sua expiração, ambos com `Cache-Control: no-store, private`.
+
+```json
+{
+  "success": true,
+  "data": {
+    "token": "token-opaco-de-32-bytes-em-base64url",
+    "expiresAt": "2026-12-12T18:30:00.000Z"
+  },
+  "error": null
+}
+```
+
+O D1 armazena somente o hash SHA-256 do token. O token não é reutilizado como
+`initData` nas rotas protegidas.
+
+### `DELETE /auth/session`
+
+Revoga a sessão identificada por `Authorization: Bearer <session-token>`. A
+operação é idempotente.
+
 ## Usuário
 
 ### `GET /me`
 Retorna perfil mínimo e estado do onboarding.
 
-A identidade vem exclusivamente do `initData` validado no backend. Nenhum
+A identidade vem exclusivamente da sessão validada no backend. Nenhum
 parâmetro de cliente (`user_id`, `telegram_id`) é aceito ou considerado.
 
 Resposta:
@@ -195,9 +227,10 @@ Recebe as atualizações do Telegram Bot API (Fase 1). Substitui o prefixo
 
 | Código | HTTP | Origem |
 |---|---|---|
-| `AUTH_REQUIRED` | 401 | Cabeçalho `Authorization: tma <initData>` ausente ou malformado. |
+| `AUTH_REQUIRED` | 401 | Cabeçalho de autenticação ausente. |
 | `INVALID_AUTH_DATA` | 401 | Assinatura inválida, payload malformado ou `auth_date` inconsistente. |
-| `AUTH_EXPIRED` | 401 | `auth_date` fora da janela de validade (`TELEGRAM_AUTH_MAX_AGE_SECONDS`, padrão 24h). |
+| `AUTH_EXPIRED` | 401 | `auth_date` com mais de 3600 segundos. |
+| `SESSION_INVALID` | 401 | Token de sessão inválido, expirado ou revogado. |
 | `AUTH_NOT_CONFIGURED` | 500 | `TELEGRAM_BOT_TOKEN` ausente no ambiente do Worker. |
 | `FORBIDDEN_ORIGIN` | 403 | Origem fora de `CORS_ALLOWED_ORIGINS` e da `APP_BASE_URL`. |
 | `INVALID_WEBHOOK_SECRET` | 401 | Segredo do webhook do Telegram inválido. |

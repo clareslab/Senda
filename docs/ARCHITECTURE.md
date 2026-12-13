@@ -39,21 +39,29 @@ O Worker usa Hono como roteador HTTP. As rotas são declaradas sob o prefixo
 observabilidade. Erros da aplicação usam o envelope JSON padronizado. A decisão
 substitui o roteador manual da fundação e está coberta por testes de integração.
 
-## 4. Autenticação Telegram
+## 4. Autenticação Telegram e sessões
 
-O frontend envia o valor bruto de `Telegram.WebApp.initData` em um cabeçalho dedicado, por exemplo `Authorization: tma <initData>`.
+O frontend troca o `Telegram.WebApp.initData` por uma sessão própria em
+`POST /api/v1/auth/session`. O valor bruto é enviado somente no cabeçalho
+`X-Telegram-Init-Data` durante essa troca.
 
 O Worker:
-1. Extrai o `initData` bruto.
+1. Extrai o `initData` bruto sem registrá-lo.
 2. Valida a assinatura HMAC conforme o protocolo oficial Telegram Web Apps.
-3. Valida `auth_date` com janela de validade curta e tolerância configurada.
-4. Extrai o objeto `user` somente após validação.
+3. Rejeita `auth_date` com mais de 3600 segundos.
+4. Extrai o objeto `user` somente após a validação.
 5. Resolve ou cria o usuário no banco.
-6. Define a identidade da requisição no contexto do backend.
+6. Gera um token opaco aleatório de 32 bytes.
+7. Persiste somente o hash SHA-256 do token, o usuário e os timestamps.
+8. Devolve o token uma única vez, com validade de 30 minutos.
 
-Não aceitar `telegram_id` ou `user_id` como identidade confiável vindo do corpo ou query string. Nunca validar somente o objeto `user` decodificado sem verificar a assinatura.
+As rotas protegidas usam `Authorization: Bearer <session-token>`. O frontend
+mantém o token somente em memória. Expiração, revogação e formato inválido
+resultam em sessão inválida, sem expor detalhes sobre o token armazenado.
 
-A validação deve seguir a documentação oficial atual do Telegram Web Apps. Escrever testes com vetores de validação conhecidos.
+Não aceitar `telegram_id` ou `user_id` como identidade confiável vindo do corpo
+ou query string. Nunca validar somente o objeto `user` decodificado sem
+verificar a assinatura. Não persistir nem registrar `initData`.
 
 ## 5. Autorização e isolamento
 

@@ -1,8 +1,9 @@
 # Modelo de dados — Cloudflare D1
 
-> **Escopo da Fase 1:** a migration `database/migrations/0001_create_users.sql` cria
-> apenas a tabela `users`. As demais tabelas deste documento serão criadas em
-> migrations versionadas nas fases seguintes, sem antecipação de colunas.
+> **Escopo da Fase 1:** as migrations `0001_create_users.sql` e
+> `0002_create_auth_sessions.sql` criam `users` e `auth_sessions`. As demais
+> tabelas deste documento serão criadas em migrations versionadas nas fases
+> seguintes, sem antecipação de colunas.
 
 ## Convenções
 
@@ -25,6 +26,18 @@
 - `onboarding_completed INTEGER NOT NULL DEFAULT 0`
 - `created_at TEXT NOT NULL`
 - `updated_at TEXT NOT NULL`
+
+### auth_sessions
+- `id INTEGER PRIMARY KEY`
+- `token_hash TEXT NOT NULL UNIQUE` com 64 caracteres hexadecimais
+- `user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE`
+- `created_at TEXT NOT NULL`
+- `expires_at TEXT NOT NULL`
+- `revoked_at TEXT`
+
+Somente o hash SHA-256 do token opaco é persistido. O token bruto e o `initData`
+nunca são armazenados. Sessões expiram após 30 minutos e podem ser revogadas
+mantendo o hash e preenchendo `revoked_at`.
 
 ### categories
 - `id INTEGER PRIMARY KEY`
@@ -146,6 +159,8 @@ Não armazenar débitos para penalizar falhas. Correções não removem eventos 
 ## Índices
 
 Criar índices em:
+- `auth_sessions(user_id)`
+- `auth_sessions(expires_at)`
 - `habits(user_id, active)`
 - `habit_logs(user_id, log_date)`
 - `habit_logs(habit_id, log_date)`

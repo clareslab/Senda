@@ -26,6 +26,11 @@ export interface AuthenticatedUser {
   updatedAt: string;
 }
 
+export interface SessionCredentials {
+  token: string;
+  expiresAt: string;
+}
+
 export interface HealthStatus {
   status: "healthy";
 }

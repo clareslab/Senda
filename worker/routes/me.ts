@@ -1,8 +1,8 @@
 import type { AuthenticatedUser } from "../../shared/types/api";
 import type { Env } from "../env";
 import { jsonSuccess } from "../lib/responses";
-import { requireTelegramIdentity } from "../middleware/auth";
-import { findOrCreateUser, type UserRow } from "../services/users";
+import { requireSessionIdentity } from "../middleware/auth";
+import type { UserRow } from "../services/users";
 
 export function toAuthenticatedUser(row: UserRow): AuthenticatedUser {
   return {
@@ -16,8 +16,12 @@ export function toAuthenticatedUser(row: UserRow): AuthenticatedUser {
 }
 
 export async function handleMe(request: Request, env: Env): Promise<Response> {
-  const { telegramUser } = await requireTelegramIdentity(request, env);
-  const user = await findOrCreateUser(env.DB, telegramUser);
+  const { user } = await requireSessionIdentity(request, env);
 
-  return jsonSuccess(toAuthenticatedUser(user));
+  return jsonSuccess(toAuthenticatedUser(user), {
+    headers: {
+      "Cache-Control": "no-store, private",
+      Pragma: "no-cache",
+    },
+  });
 }

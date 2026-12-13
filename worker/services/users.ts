@@ -64,3 +64,15 @@ export async function findUserByTelegramId(
 
   return row ?? null;
 }
+
+export async function findUserById(
+  db: D1Database,
+  userId: number,
+): Promise<UserRow | null> {
+  const row = await db
+    .prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`)
+    .bind(userId)
+    .first<UserRow>();
+
+  return row ?? null;
+}

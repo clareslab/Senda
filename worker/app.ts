@@ -5,6 +5,7 @@ import { ApiError, methodNotAllowed } from "./lib/errors";
 import { logError, logEvent, type LogContext } from "./lib/logger";
 import { jsonError } from "./lib/responses";
 import { applyCorsHeaders, isOriginAllowed } from "./middleware/cors";
+import { handleCreateSession, handleRevokeSession } from "./routes/auth";
 import { handleHealth } from "./routes/health";
 import { handleMe } from "./routes/me";
 import { handleTelegramWebhook } from "./routes/telegramWebhook";
@@ -122,6 +123,14 @@ app.notFound((context) => {
 app.options("*", (context) => context.body(null, 204));
 
 app.get("/api/v1/health", () => handleHealth());
+
+app.post("/api/v1/auth/session", (context) =>
+  handleCreateSession(context.req.raw, context.env),
+);
+
+app.delete("/api/v1/auth/session", (context) =>
+  handleRevokeSession(context.req.raw, context.env),
+);
 
 app.get("/api/v1/me", (context) => handleMe(context.req.raw, context.env));
 

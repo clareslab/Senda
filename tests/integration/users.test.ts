@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
 import worker from "../../worker/index";
-import { apiRequest, createTestEnv } from "../helpers/env";
+import { apiRequest, createTestEnv, createTestSession } from "../helpers/env";
 import { buildInitData, TEST_BOT_TOKEN } from "../helpers/telegram";
 
 const testEnv = createTestEnv();
@@ -24,8 +24,9 @@ async function requestMe(telegramId: number, firstName: string) {
     botToken: TEST_BOT_TOKEN,
   });
 
+  const sessionToken = await createTestSession(initData);
   const response = await worker.fetch(
-    apiRequest("/api/v1/me", { initData }),
+    apiRequest("/api/v1/me", { sessionToken }),
     testEnv,
   );
 

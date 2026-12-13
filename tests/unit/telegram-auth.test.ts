@@ -4,10 +4,13 @@ import { validateTelegramInitData } from "../../worker/telegram/auth";
 import {
   buildInitData,
   buildTamperedInitData,
+  FIXED_TELEGRAM_AUTH_DATE,
+  FIXED_TELEGRAM_HASH,
+  FIXED_TELEGRAM_INIT_DATA,
   TEST_BOT_TOKEN,
 } from "../helpers/telegram";
 
-const MAX_AGE_SECONDS = 86400;
+const MAX_AGE_SECONDS = 3600;
 
 const telegramUser = {
   id: 123456,
@@ -17,6 +20,24 @@ const telegramUser = {
 };
 
 describe("validateTelegramInitData", () => {
+  it("aceita um vetor fixo com hash esperado", async () => {
+    const user = await validateTelegramInitData(FIXED_TELEGRAM_INIT_DATA, {
+      botToken: TEST_BOT_TOKEN,
+      maxAgeSeconds: MAX_AGE_SECONDS,
+      nowSeconds: FIXED_TELEGRAM_AUTH_DATE + 60,
+    });
+
+    expect(user).toEqual({
+      id: 123456,
+      first_name: "Ana",
+      last_name: "Souza",
+      username: "ana",
+    });
+    expect(new URLSearchParams(FIXED_TELEGRAM_INIT_DATA).get("hash")).toBe(
+      FIXED_TELEGRAM_HASH,
+    );
+  });
+
   it("aceita dados de autenticação válidos", async () => {
     const initData = await buildInitData({ user: telegramUser });
 

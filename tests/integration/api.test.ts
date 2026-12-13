@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import worker from "../../worker/index";
-import { apiRequest, createTestEnv, TEST_APP_BASE_URL } from "../helpers/env";
+import {
+  apiRequest,
+  createTestEnv,
+  createTestSession,
+  TEST_APP_BASE_URL,
+} from "../helpers/env";
 import { buildInitData, TEST_BOT_TOKEN } from "../helpers/telegram";
 
 const testEnv = createTestEnv();
@@ -32,14 +37,27 @@ describe("API", () => {
     });
   });
 
-  it("rejeita autenticação inválida em /me", async () => {
+  it("rejeita criação de sessão sem initData", async () => {
+    const response = await worker.fetch(
+      apiRequest("/api/v1/auth/session", { method: "POST" }),
+      testEnv,
+    );
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({
+      success: false,
+      error: { code: "AUTH_REQUIRED" },
+    });
+  });
+
+  it("rejeita initData inválido na troca de sessão", async () => {
     const initData = await buildInitData({
       user: { id: 1, first_name: "Ana" },
       botToken: "987654321:OTHER_TEST_TOKEN",
     });
 
     const response = await worker.fetch(
-      apiRequest("/api/v1/me", { initData }),
+      apiRequest("/api/v1/auth/session", { method: "POST", initData }),
       testEnv,
     );
 
@@ -50,14 +68,14 @@ describe("API", () => {
     });
   });
 
-  it("rejeita autenticação expirada em /me", async () => {
+  it("rejeita initData com mais de 3600 segundos", async () => {
     const initData = await buildInitData({
       user: { id: 1, first_name: "Ana" },
-      authDate: Math.floor(Date.now() / 1000) - 90000,
+      authDate: Math.floor(Date.now() / 1000) - 3601,
     });
 
     const response = await worker.fetch(
-      apiRequest("/api/v1/me", { initData }),
+      apiRequest("/api/v1/auth/session", { method: "POST", initData }),
       testEnv,
     );
 
@@ -68,18 +86,46 @@ describe("API", () => {
     });
   });
 
-  it("retorna o usuário autenticado em /me", async () => {
+  it("troca initData por uma sessão válida de 30 minutos", async () => {
     const initData = await buildInitData({
       user: { id: 42, first_name: "Ana", username: "ana" },
       botToken: TEST_BOT_TOKEN,
     });
 
     const response = await worker.fetch(
-      apiRequest("/api/v1/me", { initData }),
+      apiRequest("/api/v1/auth/session", { method: "POST", initData }),
+      testEnv,
+    );
+    const body = (await response.json()) as {
+      success: boolean;
+      data: { token: string; expiresAt: string };
+    };
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store, private");
+    expect(body.success).toBe(true);
+    expect(body.data.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+
+    const expiresInSeconds =
+      (Date.parse(body.data.expiresAt) - Date.now()) / 1000;
+    expect(expiresInSeconds).toBeGreaterThan(1795);
+    expect(expiresInSeconds).toBeLessThanOrEqual(1800);
+  });
+
+  it("retorna o usuário autenticado em /me", async () => {
+    const initData = await buildInitData({
+      user: { id: 42, first_name: "Ana", username: "ana" },
+      botToken: TEST_BOT_TOKEN,
+    });
+    const sessionToken = await createTestSession(initData);
+
+    const response = await worker.fetch(
+      apiRequest("/api/v1/me", { sessionToken }),
       testEnv,
     );
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store, private");
     await expect(response.json()).resolves.toMatchObject({
       success: true,
       error: null,
@@ -89,6 +135,39 @@ describe("API", () => {
         timezone: "America/Sao_Paulo",
         onboardingCompleted: false,
       },
+    });
+  });
+
+  it("rejeita initData bruto nas rotas protegidas", async () => {
+    const initData = await buildInitData({
+      user: { id: 42, first_name: "Ana" },
+      botToken: TEST_BOT_TOKEN,
+    });
+
+    const response = await worker.fetch(
+      apiRequest("/api/v1/me", { authorization: `tma ${initData}` }),
+      testEnv,
+    );
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({
+      success: false,
+      error: { code: "SESSION_INVALID" },
+    });
+  });
+
+  it("rejeita token de sessão inválido", async () => {
+    const response = await worker.fetch(
+      apiRequest("/api/v1/me", {
+        sessionToken: "invalid-session-token",
+      }),
+      testEnv,
+    );
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({
+      success: false,
+      error: { code: "SESSION_INVALID" },
     });
   });
 
