@@ -4,6 +4,7 @@ import {
   readDeployConfig,
   validateDeployConfig,
 } from "./deploy-config.mjs";
+import { runNpm } from "./run-npm.mjs";
 
 const environmentName = process.argv[2];
 
@@ -27,12 +28,8 @@ if (issues.length > 0) {
   process.exit(1);
 }
 
-const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
-
 function run(argumentsList) {
-  const result = process.spawnSync(npmCommand, argumentsList, {
-    stdio: "inherit",
-  });
+  const result = runNpm(argumentsList);
 
   if (result.status !== 0) {
     process.exit(result.status ?? 1);

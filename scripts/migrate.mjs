@@ -5,6 +5,7 @@ import {
   readDeployConfig,
   validateDeployConfig,
 } from "./deploy-config.mjs";
+import { runNpm } from "./run-npm.mjs";
 
 const environmentName = process.argv[2];
 
@@ -33,22 +34,17 @@ if (!databaseName) {
   process.exit(1);
 }
 
-const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
-const result = process.spawnSync(
-  npmCommand,
-  [
-    "exec",
-    "--",
-    "wrangler",
-    "d1",
-    "migrations",
-    "apply",
-    databaseName,
-    "--remote",
-    "--env",
-    environmentName,
-  ],
-  { stdio: "inherit" },
-);
+const result = runNpm([
+  "exec",
+  "--",
+  "wrangler",
+  "d1",
+  "migrations",
+  "apply",
+  databaseName,
+  "--remote",
+  "--env",
+  environmentName,
+]);
 
 process.exit(result.status ?? 1);
