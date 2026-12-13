@@ -51,7 +51,7 @@ export function buildInitData(
     .map((key) => `${key}=${fields[key]}`)
     .join("\n");
 
-  const secretKey = createHmac("sha256", botToken).update("WebAppData").digest();
+  const secretKey = createHmac("sha256", "WebAppData").update(botToken).digest();
   const hash = createHmac("sha256", secretKey)
     .update(dataCheckString)
     .digest("hex");
