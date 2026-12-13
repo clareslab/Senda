@@ -1,0 +1,142 @@
+import { Hono } from "hono";
+
+import type { Env } from "./env";
+import { ApiError, methodNotAllowed } from "./lib/errors";
+import { logError, logEvent, type LogContext } from "./lib/logger";
+import { jsonError } from "./lib/responses";
+import { applyCorsHeaders, isOriginAllowed } from "./middleware/cors";
+import { handleHealth } from "./routes/health";
+import { handleMe } from "./routes/me";
+import { handleTelegramWebhook } from "./routes/telegramWebhook";
+
+interface AppVariables {
+  requestId: string;
+  logContext: LogContext;
+}
+
+type AppEnvironment = {
+  Bindings: Env;
+  Variables: AppVariables;
+};
+
+const NON_READ_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
+
+export const app = new Hono<AppEnvironment>();
+
+function withResponseMetadata(
+  response: Response,
+  request: Request,
+  env: Env,
+  requestId: string,
+): Response {
+  const headers = new Headers(response.headers);
+  headers.set("X-Request-Id", requestId);
+
+  return applyCorsHeaders(
+    new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    }),
+    request,
+    env,
+  );
+}
+
+app.use("*", async (context, next) => {
+  const requestId = crypto.randomUUID();
+  const logContext: LogContext = {
+    requestId,
+    route: context.req.path,
+  };
+
+  context.set("requestId", requestId);
+  context.set("logContext", logContext);
+
+  if (!isOriginAllowed(context.req.raw, context.env)) {
+    throw new ApiError(403, "FORBIDDEN_ORIGIN", "Origem não permitida.");
+  }
+
+  await next();
+
+  const response = withResponseMetadata(
+    context.res,
+    context.req.raw,
+    context.env,
+    requestId,
+  );
+
+  context.res = response;
+  logEvent(logContext, "request_completed", { status: response.status });
+});
+
+app.onError((error, context) => {
+  const requestId = context.get("requestId") ?? crypto.randomUUID();
+  const logContext = context.get("logContext") ?? {
+    requestId,
+    route: context.req.path,
+  };
+
+  if (error instanceof ApiError) {
+    logEvent(logContext, "request_rejected", {
+      status: error.status,
+      errorCode: error.code,
+    });
+
+    const response = jsonError(error.code, error.message, error.status);
+    return withResponseMetadata(
+      response,
+      context.req.raw,
+      context.env,
+      requestId,
+    );
+  }
+
+  logError(logContext, "request_failed", "INTERNAL_ERROR");
+
+  const response = jsonError("INTERNAL_ERROR", "Erro interno.", 500);
+  return withResponseMetadata(response, context.req.raw, context.env, requestId);
+});
+
+app.notFound((context) => {
+  const requestId = context.get("requestId") ?? crypto.randomUUID();
+  const logContext = context.get("logContext") ?? {
+    requestId,
+    route: context.req.path,
+  };
+  const response = jsonError("NOT_FOUND", "Recurso não encontrado.", 404);
+
+  logEvent(logContext, "request_rejected", {
+    status: 404,
+    errorCode: "NOT_FOUND",
+  });
+
+  return withResponseMetadata(
+    response,
+    context.req.raw,
+    context.env,
+    requestId,
+  );
+});
+
+app.options("*", (context) => context.body(null, 204));
+
+app.get("/api/v1/health", () => handleHealth());
+
+app.get("/api/v1/me", (context) => handleMe(context.req.raw, context.env));
+
+app.post("/api/v1/telegram/webhook", (context) =>
+  handleTelegramWebhook(context.req.raw, context.env),
+);
+
+app.on(NON_READ_METHODS, "/api/v1/health", () => {
+  throw methodNotAllowed("GET");
+});
+
+app.on(NON_READ_METHODS, "/api/v1/me", () => {
+  throw methodNotAllowed("GET");
+});
+
+app.on(["GET", "PUT", "PATCH", "DELETE"], "/api/v1/telegram/webhook", () => {
+  throw methodNotAllowed("POST");
+});

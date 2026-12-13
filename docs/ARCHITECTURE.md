@@ -17,7 +17,7 @@ O Worker serve a API e pode servir os assets estáticos do frontend pelo mecanis
 - Não calcula nem concede pontos como autoridade final.
 
 ### Worker
-- API REST.
+- API REST roteada com Hono.
 - Middleware de autenticação Telegram.
 - Serviços de domínio: usuários, hábitos, registros, gamificação, metas, analytics e notificações.
 - Rotinas Cron.
@@ -32,7 +32,14 @@ Banco relacional SQLite. Todas as tabelas de dados do usuário devem ter `user_i
 - Envio de lembretes.
 - Não tentar iniciar conversa privada sem interação prévia do usuário.
 
-## 3. Autenticação Telegram
+## 3. Roteamento
+
+O Worker usa Hono como roteador HTTP. As rotas são declaradas sob o prefixo
+`/api/v1`; middlewares globais aplicam validação de origem, CORS, request ID e
+observabilidade. Erros da aplicação usam o envelope JSON padronizado. A decisão
+substitui o roteador manual da fundação e está coberta por testes de integração.
+
+## 4. Autenticação Telegram
 
 O frontend envia o valor bruto de `Telegram.WebApp.initData` em um cabeçalho dedicado, por exemplo `Authorization: tma <initData>`.
 
@@ -48,7 +55,7 @@ Não aceitar `telegram_id` ou `user_id` como identidade confiável vindo do corp
 
 A validação deve seguir a documentação oficial atual do Telegram Web Apps. Escrever testes com vetores de validação conhecidos.
 
-## 4. Autorização e isolamento
+## 5. Autorização e isolamento
 
 Cada consulta deve incluir o usuário autenticado no filtro SQL. Para recursos por ID, verificar propriedade antes de ler ou alterar. Não confiar em IDs enviados pelo cliente.
 
@@ -60,7 +67,7 @@ Aplicar:
 - CORS restrito à origem publicada do Mini App, sem substituir autenticação.
 - Segredos em Cloudflare Secrets, nunca em `.env` versionado.
 
-## 5. Datas e horários
+## 6. Datas e horários
 
 Persistir timestamps técnicos em UTC ISO 8601. Datas de negócio devem usar `YYYY-MM-DD` no fuso `America/Sao_Paulo`.
 
@@ -68,7 +75,7 @@ O MVP utiliza fuso fixo para todos os usuários. Não depender do fuso do navega
 
 Cuidado com horário de verão e conversões: usar biblioteca ou APIs de data com suporte a IANA timezone. Cron deve consultar o horário local de cada usuário e não assumir que um único disparo UTC corresponde ao mesmo horário local em todas as datas.
 
-## 6. Processamento agendado
+## 7. Processamento agendado
 
 Usar Cron Trigger para:
 - Encontrar notificações elegíveis.
@@ -78,7 +85,7 @@ Usar Cron Trigger para:
 
 As rotinas devem ser paginadas, tolerar falhas parciais e usar registros de idempotência. Não manter uma única execução longa para todos os usuários.
 
-## 7. Consistência
+## 8. Consistência
 
 - Registro de hábito: upsert com unicidade `(habit_id, log_date)`.
 - Pontos: inserir evento com chave única de idempotência.
@@ -87,7 +94,7 @@ As rotinas devem ser paginadas, tolerar falhas parciais e usar registros de idem
 - Operações correlatas devem usar transações D1 quando suportadas pelo padrão de execução adotado.
 - Em falha parcial, reconciliar a partir dos eventos persistidos.
 
-## 8. Estrutura recomendada
+## 9. Estrutura recomendada
 
 ```text
 src/
@@ -115,7 +122,7 @@ tests/
 docs/
 ```
 
-## 9. Ambientes
+## 10. Ambientes
 
 Manter ambientes separados:
 - Desenvolvimento local.
@@ -132,7 +139,7 @@ Cada ambiente deve ter D1 próprio e bot/token apropriado. Não testar rotinas d
 - As variáveis públicas ficam em `wrangler.toml` (`[vars]`); os segredos ficam em `.dev.vars` (local) e em `wrangler secret` (remoto).
 - A janela de validade do `auth_date` é configurável por `TELEGRAM_AUTH_MAX_AGE_SECONDS` (padrão: 86400 segundos).
 
-## 10. Observabilidade
+## 11. Observabilidade
 
 Registrar logs estruturados com:
 - request ID;
