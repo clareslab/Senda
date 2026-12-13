@@ -25,6 +25,27 @@ Resposta de erro:
 }
 ```
 
+As rotas de hábitos, registros, metas, gamificação e analytics abaixo são o
+contrato de roadmap das fases futuras. Na Fase 1, somente `/live`, `/health`,
+`/auth/session`, `/me` e `/telegram/webhook` estão implementadas.
+
+## Operação
+
+### `GET /live`
+
+Liveness do processo. Responde `200` sem depender do D1, da rede ou da
+configuração remota.
+
+```json
+{ "success": true, "data": { "status": "alive" }, "error": null }
+```
+
+### `GET /health`
+
+Readiness. Responde `200` somente quando o ambiente, os secrets e as tabelas
+D1 da Fase 1 estão disponíveis. Caso contrário, responde `503
+SERVICE_UNAVAILABLE` sem expor detalhes da falha.
+
 ## Sessões
 
 ### `POST /auth/session`
@@ -235,6 +256,8 @@ Recebe as atualizações do Telegram Bot API (Fase 1). Substitui o prefixo
 | `AUTH_EXPIRED` | 401 | `auth_date` com mais de 3600 segundos. |
 | `SESSION_INVALID` | 401 | Token de sessão inválido, expirado ou revogado. |
 | `AUTH_NOT_CONFIGURED` | 500 | `TELEGRAM_BOT_TOKEN` ausente no ambiente do Worker. |
+| `ENVIRONMENT_INVALID` | 500 | Configuração pública ou secret do ambiente inválida. |
+| `SERVICE_UNAVAILABLE` | 503 | Ambiente, secrets ou schema D1 indisponíveis. |
 | `FORBIDDEN_ORIGIN` | 403 | Origem fora de `CORS_ALLOWED_ORIGINS` e da `APP_BASE_URL`. |
 | `INVALID_WEBHOOK_SECRET` | 401 | Segredo do webhook do Telegram inválido. |
 | `INVALID_REQUEST` | 400 | Corpo da requisição inválido. |

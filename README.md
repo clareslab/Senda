@@ -6,12 +6,12 @@ Aplicativo multiusuário de acompanhamento de hábitos, acessível pelo Telegram
 
 - Frontend: React + TypeScript + Vite
 - Estilização: Tailwind CSS
-- Backend: Cloudflare Workers
+- Backend: Cloudflare Workers + Hono
 - Banco: Cloudflare D1
 - Agendamento: Cloudflare Cron Triggers (Fase 5)
 - Integração: Telegram Bot API e Telegram Web Apps
 - Gráficos: Recharts (Fase 7)
-- Versionamento: GitHub
+- Versionamento: GitHub — `clareslab/Senda`
 
 Não utilizar Supabase ou Firebase.
 
@@ -26,12 +26,16 @@ Não utilizar Supabase ou Firebase.
 
 ## Estado atual
 
-**Fase 1 (Fundação) implementada.** O frontend React/Vite roda localmente, o Worker
-com API `/api/v1` roda localmente, a migration inicial da tabela `users` foi aplicada
-no D1 local, a autenticação Telegram (`initData`) é validada no backend e o bot
-responde a `/start` com botão para abrir o Mini App. O deploy remoto, o D1 remoto e
-o registro do webhook no Telegram dependem de credenciais e domínio externos
-(descritos em `docs/DEVELOPMENT.md`).
+**Fase 1 (Fundação) implementada e endurecida.** O frontend React/Vite e o Worker
+com API `/api/v1` rodam localmente. O roteamento usa Hono. A autenticação troca
+`initData` por um token de sessão opaco de 30 minutos; somente o hash SHA-256 do
+token é persistido no D1. O webhook aceita mensagens privadas, valida schema e
+tamanho, deduplica `update_id` e recupera falhas. As quatro migrations da Fase 1
+são aplicadas automaticamente nos testes.
+
+O deploy remoto permanece bloqueado enquanto `wrangler.toml` contiver os
+placeholders de URL, username e D1. O registro do webhook e a publicação dependem
+de credenciais e domínio externos descritos em `docs/DEVELOPMENT.md`.
 
 ## Regras de trabalho
 
@@ -43,6 +47,7 @@ o registro do webhook no Telegram dependem de credenciais e domínio externos
 6. Testar isolamento multiusuário.
 7. Manter pontos como ledger de eventos idempotentes.
 8. Nunca apagar histórico ao arquivar um hábito.
+9. Não persistir ou registrar `initData`, tokens ou secrets.
 
 ## Estrutura
 
@@ -51,7 +56,8 @@ src/          frontend React (app, components, hooks, pages, services, types, st
 shared/       tipos compartilhados entre frontend e Worker
 worker/       API Cloudflare Worker (routes, middleware, services, telegram, lib)
 database/     migrations D1 versionadas
-tests/        unit (autenticação) e integration (API, usuários, webhook)
+scripts/      validação de deploy, migrations e scans de segurança
+tests/        unit, integration e testes Node do preflight
 ```
 
 ## Configuração de ambiente
@@ -62,13 +68,16 @@ referência e preencha os valores localmente.
 Variáveis e bindings previstos:
 
 - `DB`: binding D1.
+- `APP_ENV`: `development`, `staging` ou `production`.
 - `TELEGRAM_BOT_TOKEN`: secret do Worker (`.dev.vars` localmente, `wrangler secret put` no remoto).
 - `TELEGRAM_WEBHOOK_SECRET`: secret do Worker para validar `X-Telegram-Bot-Api-Secret-Token`.
 - `TELEGRAM_BOT_USERNAME`: variável não secreta.
 - `APP_BASE_URL`: URL pública do Mini App.
-- `CORS_ALLOWED_ORIGINS`: origens autorizadas a chamar a API (a `APP_BASE_URL` é sempre incluída).
-- `TELEGRAM_AUTH_MAX_AGE_SECONDS`: validade máxima do `auth_date` (padrão `86400`).
+- `CORS_ALLOWED_ORIGINS`: origens autorizadas a chamar a API; deve incluir a origem de `APP_BASE_URL`.
 - `VITE_API_BASE_URL`: base da API usada pelo frontend (padrão `/api/v1`).
+
+O `initData` é aceito por no máximo 3600 segundos. A sessão própria dura 30
+minutos e pode ser revogada por `DELETE /api/v1/auth/session`.
 
 ## Comandos principais
 
@@ -77,9 +86,18 @@ npm install
 npm run dev          # frontend Vite em http://localhost:5173
 npm run dev:worker   # Worker em http://localhost:8787 (build + wrangler dev)
 npm run db:migrate:local
-npm test
+npm test             # testes Vitest e Node
 npm run typecheck
 npm run build
+npm run lint
+npm run verify       # gates completos usados pelo deploy
+```
+
+O deploy exige uma configuração remota real e um ambiente explícito:
+
+```bash
+npm run validate:deploy -- staging
+npm run deploy:staging
 ```
 
 Detalhes em [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).

@@ -18,7 +18,7 @@ O Worker serve a API e pode servir os assets estáticos do frontend pelo mecanis
 
 ### Worker
 - API REST roteada com Hono.
-- Middleware de autenticação Telegram.
+- Middleware de sessão opaca e validação Telegram na troca de sessão.
 - Serviços de domínio: usuários, hábitos, registros, gamificação, metas, analytics e notificações.
 - Rotinas Cron.
 - Acesso ao D1 pelo binding `DB`.
@@ -117,6 +117,7 @@ src/
   styles/
 worker/
   index.ts
+  app.ts
   middleware/
   routes/
   services/
@@ -129,6 +130,8 @@ database/
 tests/
   unit/
   integration/
+  node/
+scripts/
 docs/
 ```
 
@@ -141,21 +144,32 @@ Manter ambientes separados:
 
 Cada ambiente deve ter D1 próprio e bot/token apropriado. Não testar rotinas de produção com dados reais sem autorização.
 
-### 9.1 Implementação da Fase 1
+O ambiente é validado no runtime por `APP_ENV`, `APP_BASE_URL`,
+`TELEGRAM_BOT_USERNAME`, `CORS_ALLOWED_ORIGINS` e pelos dois secrets. O
+preflight de deploy repete as regras para a seção `[env.<ambiente>]` do
+`wrangler.toml` e exige D1 real. Valores placeholder mantêm o deploy bloqueado.
+
+### 10.1 Implementação da Fase 1
 
 - O frontend (Vite, porta 5173) e o Worker (Wrangler, porta 8787) rodam separados em desenvolvimento; o Vite encaminha `/api` para o Worker.
 - Em produção o Worker também serve os assets do frontend (`dist/`) pelo mecanismo de static assets, com `run_worker_first` para `/api/*`, mantendo API e interface na mesma origem.
 - O bot é atendido pelo próprio Worker em `POST /api/v1/telegram/webhook`, protegido pelo segredo `X-Telegram-Bot-Api-Secret-Token` (`TELEGRAM_WEBHOOK_SECRET`).
 - As variáveis públicas ficam em `wrangler.toml` (`[vars]`); os segredos ficam em `.dev.vars` (local) e em `wrangler secret` (remoto).
-- A janela de validade do `auth_date` é configurável por `TELEGRAM_AUTH_MAX_AGE_SECONDS` (padrão: 86400 segundos).
+- A janela de validade do `auth_date` é fixa em 3600 segundos; a sessão do backend dura 30 minutos.
+- `GET /api/v1/live` verifica somente o processo. `GET /api/v1/health` é readiness e valida ambiente, secrets e schema D1.
+- O preflight de deploy bloqueia placeholders, URLs não públicas, secrets em `[vars]` e `database_id` inválido.
+- Os assets e respostas da API recebem CSP e headers de segurança. O script oficial do Telegram não usa SRI porque sua URL oficial não é versionada; a CSP restringe a origem a `https://telegram.org`.
 
 ## 11. Observabilidade
 
 Registrar logs estruturados com:
-- request ID;
+- request ID retornado em `X-Request-Id`;
+- rota e método HTTP;
 - nome da rotina;
 - tipo de evento;
+- duração em milissegundos;
 - resultado;
-- código de erro.
+- código e categoria do erro.
 
-Não registrar tokens, `initData` completo ou conteúdo pessoal desnecessário.
+Campos com nomes sensíveis são omitidos. Não registrar tokens, `initData`
+completo, stack traces ou conteúdo pessoal desnecessário.

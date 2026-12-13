@@ -1,7 +1,9 @@
 # Modelo de dados — Cloudflare D1
 
-> **Escopo da Fase 1:** as migrations `0001_create_users.sql` e
-> `0002_create_auth_sessions.sql` criam `users` e `auth_sessions`. As demais
+> **Escopo da Fase 1:** as migrations `0001_create_users.sql`,
+> `0002_create_auth_sessions.sql`, `0003_create_telegram_updates.sql` e
+> `0004_enforce_user_flags.sql` criam `users`, `auth_sessions`,
+> `telegram_updates` e restringem o flag booleano de onboarding. As demais
 > tabelas deste documento serão criadas em migrations versionadas nas fases
 > seguintes, sem antecipação de colunas.
 
@@ -26,6 +28,10 @@
 - `onboarding_completed INTEGER NOT NULL DEFAULT 0`
 - `created_at TEXT NOT NULL`
 - `updated_at TEXT NOT NULL`
+
+A migration `0004_enforce_user_flags.sql` cria triggers de insert e update que
+aceitam somente `onboarding_completed` igual a `0` ou `1`. A migration também
+falha se encontrar dados preexistentes fora desse domínio.
 
 ### auth_sessions
 - `id INTEGER PRIMARY KEY`

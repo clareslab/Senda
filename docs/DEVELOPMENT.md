@@ -18,17 +18,17 @@ Toda tarefa deve terminar com:
 - Repositório.
 - React + TypeScript + Vite.
 - Tailwind.
-- Cloudflare Worker.
+- Cloudflare Worker + Hono.
 - D1 local e remoto.
 - Bot Telegram.
-- Validação de `initData`.
+- Troca de `initData` por sessão própria.
+- Webhook privado e idempotente.
+- Validação de ambiente e deploy.
 - Deploy inicial.
 
-Status: implementada localmente (frontend, Worker, D1 local, migration `users`,
-autenticação Telegram, `/api/v1/me`, webhook `/start`). Deploy remoto e registro
-do webhook dependem de configuração externa — ver seção 9.
-
-Critério: Mini App abre no Telegram e o backend identifica o usuário validado. Testar dois usuários e provar isolamento.
+Status: implementada localmente e revisada com hardening de segurança. O
+deploy remoto permanece bloqueado até a substituição dos placeholders em
+`wrangler.toml` e a instalação dos secrets no ambiente escolhido.
 
 ### Fase 2 — Interface
 - Design system.
@@ -36,6 +36,8 @@ Critério: Mini App abre no Telegram e o backend identifica o usuário validado.
 - Tela Hoje.
 - Calendário horizontal.
 - Layout responsivo.
+
+A Fase 2 não foi iniciada.
 
 ### Fase 3 — Hábitos
 - CRUD.
@@ -82,11 +84,12 @@ Critério: Mini App abre no Telegram e o backend identifica o usuário validado.
 - Não duplicar regras de negócio no frontend.
 - Não confiar no cliente para pontos ou identidade.
 - Criar migrations SQL.
-- Criar testes para regras de frequência, datas, pontuação e isolamento.
+- Criar testes para cada regra corrigida ou crítica.
 - Usar `.env.example` sem segredos.
 - Incluir `.env`, tokens e credenciais no `.gitignore`.
 - Fazer commits pequenos e descritivos.
 - Não adicionar dependências sem necessidade.
+- Não iniciar a Fase 2 sem autorização.
 
 ## 4. Checklist de conclusão por tarefa
 
@@ -108,12 +111,16 @@ npm install                 # instala dependências
 npm run dev                 # frontend Vite em http://localhost:5173
 npm run dev:worker          # build do frontend + wrangler dev em http://localhost:8787
 npm run db:migrate:local    # aplica migrations no D1 local
-npm run db:migrate:remote   # aplica migrations no D1 remoto (exige login na Cloudflare)
-npm test                    # testes unitários e de integração (runtime do Worker)
+npm test                    # testes Vitest e Node
 npm run typecheck           # TypeScript estrito (app, worker e ferramentas)
 npm run build               # build de produção do frontend em dist/
-npm run deploy              # build + wrangler deploy
+npm run lint                # ESLint
+npm run verify              # lint + typecheck + scan de segredos + build + testes
+npm run check:secrets       # scan do working tree e do histórico Git
+npm run test:bundle         # garante que secrets do Worker não estão no bundle
 ```
+
+`npm run verify` é o gate obrigatório executado antes de qualquer deploy.
 
 ## 6. Execução local (Fase 1)
 
@@ -133,10 +140,10 @@ TELEGRAM_BOT_TOKEN=<token do BotFather>
 TELEGRAM_WEBHOOK_SECRET=<segredo aleatório>
 ```
 
-O template está em `.dev.vars.example`. Os demais valores públicos ficam em
-`wrangler.toml` (`[vars]`) e podem ser ajustados por ambiente.
+O template está em `.dev.vars.example`. Os valores públicos de desenvolvimento
+ficam na seção raiz `[vars]` de `wrangler.toml`.
 
-3. Aplicar a migration inicial no D1 local:
+3. Aplicar as migrations no D1 local:
 
 ```bash
 npm run db:migrate:local
@@ -148,15 +155,17 @@ npm run db:migrate:local
 npm run dev:worker
 ```
 
-5. Conferir a saúde da API:
+5. Conferir liveness e readiness:
 
 ```bash
+curl http://localhost:8787/api/v1/live
 curl http://localhost:8787/api/v1/health
 ```
 
-Resposta esperada:
+Respostas esperadas:
 
 ```json
+{ "success": true, "data": { "status": "alive" }, "error": null }
 { "success": true, "data": { "status": "healthy" }, "error": null }
 ```
 
@@ -166,34 +175,62 @@ Resposta esperada:
 npm run dev
 ```
 
-O Vite encaminha `/api` para o Wrangler (`http://127.0.0.1:8787`), portanto
+O Vite encaminha `/api` ao Wrangler (`http://127.0.0.1:8787`), portanto
 `VITE_API_BASE_URL` pode permanecer `/api/v1`.
 
 ### 6.1 Autenticação local
 
 O `initData` só existe dentro do Telegram. Para validar o fluxo completo localmente:
 
-1. publique o Mini App em uma URL HTTPS (por exemplo, `wrangler dev --remote` ou
-   `cloudflared tunnel --url http://localhost:8787`);
+1. publique o Mini App em uma URL HTTPS;
 2. configure `APP_BASE_URL` e `CORS_ALLOWED_ORIGINS` com essa URL;
 3. abra o Mini App pelo botão do bot.
+
+O frontend troca o `initData` por um token opaco de 30 minutos. O D1 recebe
+somente o hash SHA-256 do token. O `initData` é rejeitado quando possui mais de
+3600 segundos e não é persistido nem registrado.
 
 Os testes automatizados cobrem o mesmo caminho sem Telegram, usando vetores de
 `initData` assinados com um token fictício (`tests/helpers/telegram.ts`).
 
-## 7. Deploy de desenvolvimento
+## 7. Ambientes e deploy remoto
+
+Ambientes disponíveis em `wrangler.toml`: `development`, `staging` e
+`production`. Cada ambiente possui D1, URL, username e secrets próprios.
+
+Antes do primeiro deploy de um ambiente:
+
+1. crie o D1 e copie o `database_id` real para a seção `[env.<ambiente>]`;
+2. substitua `APP_BASE_URL`, `TELEGRAM_BOT_USERNAME` e
+   `CORS_ALLOWED_ORIGINS` pelos valores reais;
+3. valide a configuração:
 
 ```bash
-npx wrangler login
-npx wrangler d1 create habit-app-dev   # copiar o database_id gerado para wrangler.toml
-npm run db:migrate:remote
-npx wrangler secret put TELEGRAM_BOT_TOKEN
-npx wrangler secret put TELEGRAM_WEBHOOK_SECRET
-npm run deploy
+npm run validate:deploy -- staging
 ```
 
-Cada ambiente (dev, staging, produção) deve ter D1 próprio, bot/token próprio e
-URLs próprias. Não reutilizar o banco local no remoto.
+4. aplique as migrations no D1 remoto:
+
+```bash
+npm run db:migrate:remote -- staging
+```
+
+5. instale os secrets:
+
+```bash
+npx wrangler secret put TELEGRAM_BOT_TOKEN --env staging
+npx wrangler secret put TELEGRAM_WEBHOOK_SECRET --env staging
+```
+
+6. publique:
+
+```bash
+npm run deploy:staging
+```
+
+O script de deploy executa `npm run verify` antes do Wrangler. O preflight
+recusa placeholders, URLs que não sejam HTTPS públicas, secrets em `[vars]`,
+origens CORS inválidas e `database_id` ausente ou placeholder.
 
 ## 8. Bot do Telegram (Fase 1)
 
@@ -209,17 +246,19 @@ curl -X POST "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook" \
   -d "{\"url\":\"https://<worker-host>/api/v1/telegram/webhook\",\"secret_token\":\"<TELEGRAM_WEBHOOK_SECRET>\",\"allowed_updates\":[\"message\"]}"
 ```
 
-O comando `/start` responde com uma mensagem de boas-vindas e um botão
-`web_app` apontando para `APP_BASE_URL`. O botão só abre corretamente quando
-`APP_BASE_URL` é uma URL HTTPS pública.
+O webhook aceita somente mensagens privadas e processa `/start` ou
+`/start@<username-do-próprio-bot>`. O comando responde com uma mensagem de
+boas-vindas e um botão `web_app` apontando para `APP_BASE_URL`. O `update_id` é
+deduplicado no D1 e falhas podem ser recuperadas sem repetir execuções
+concorrentes.
 
 ## 9. Pendências externas da Fase 1
 
-- `database_id` do D1 remoto (gerado por `wrangler d1 create`).
+- `database_id` real dos D1 `development`, `staging` e `production`.
 - Domínio/URL pública do Mini App (`APP_BASE_URL`) — obrigatória para o Telegram.
 - `TELEGRAM_BOT_USERNAME` real e registro do webhook.
-- Rodapé do repositório GitHub e primeiro commit (decisão do responsável).
-- Revogação do token exposto anteriormente em `Telegram.txt` (recomendado).
+- Instalação dos secrets de cada ambiente no Cloudflare.
+- Revogação e rotação de qualquer token do bot que tenha sido exposto.
 
 ## 10. Política de mudanças
 
