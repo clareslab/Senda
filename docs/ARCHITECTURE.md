@@ -1,0 +1,144 @@
+# Arquitetura técnica
+
+## 1. Visão geral
+
+Telegram Client → Telegram Bot → Telegram Mini App → Cloudflare Worker → Cloudflare D1.
+
+O Worker serve a API e pode servir os assets estáticos do frontend pelo mecanismo de assets do Cloudflare. O Cron Trigger executa tarefas agendadas no Worker e usa a Telegram Bot API para enviar mensagens.
+
+## 2. Componentes
+
+### Frontend
+- React + TypeScript + Vite.
+- Tailwind CSS.
+- Telegram Web Apps SDK.
+- Recharts.
+- Consome apenas `/api/v1`.
+- Não calcula nem concede pontos como autoridade final.
+
+### Worker
+- API REST.
+- Middleware de autenticação Telegram.
+- Serviços de domínio: usuários, hábitos, registros, gamificação, metas, analytics e notificações.
+- Rotinas Cron.
+- Acesso ao D1 pelo binding `DB`.
+
+### D1
+Banco relacional SQLite. Todas as tabelas de dados do usuário devem ter `user_id` ou vínculo verificável com uma entidade pertencente ao usuário.
+
+### Bot
+- Comando `/start`.
+- Botão para abrir o Mini App.
+- Envio de lembretes.
+- Não tentar iniciar conversa privada sem interação prévia do usuário.
+
+## 3. Autenticação Telegram
+
+O frontend envia o valor bruto de `Telegram.WebApp.initData` em um cabeçalho dedicado, por exemplo `Authorization: tma <initData>`.
+
+O Worker:
+1. Extrai o `initData` bruto.
+2. Valida a assinatura HMAC conforme o protocolo oficial Telegram Web Apps.
+3. Valida `auth_date` com janela de validade curta e tolerância configurada.
+4. Extrai o objeto `user` somente após validação.
+5. Resolve ou cria o usuário no banco.
+6. Define a identidade da requisição no contexto do backend.
+
+Não aceitar `telegram_id` ou `user_id` como identidade confiável vindo do corpo ou query string. Nunca validar somente o objeto `user` decodificado sem verificar a assinatura.
+
+A validação deve seguir a documentação oficial atual do Telegram Web Apps. Escrever testes com vetores de validação conhecidos.
+
+## 4. Autorização e isolamento
+
+Cada consulta deve incluir o usuário autenticado no filtro SQL. Para recursos por ID, verificar propriedade antes de ler ou alterar. Não confiar em IDs enviados pelo cliente.
+
+Aplicar:
+- Validação de schema em toda entrada.
+- Queries parametrizadas.
+- Limites de tamanho e paginação.
+- Rate limiting nos endpoints sensíveis quando adequado.
+- CORS restrito à origem publicada do Mini App, sem substituir autenticação.
+- Segredos em Cloudflare Secrets, nunca em `.env` versionado.
+
+## 5. Datas e horários
+
+Persistir timestamps técnicos em UTC ISO 8601. Datas de negócio devem usar `YYYY-MM-DD` no fuso `America/Sao_Paulo`.
+
+O MVP utiliza fuso fixo para todos os usuários. Não depender do fuso do navegador.
+
+Cuidado com horário de verão e conversões: usar biblioteca ou APIs de data com suporte a IANA timezone. Cron deve consultar o horário local de cada usuário e não assumir que um único disparo UTC corresponde ao mesmo horário local em todas as datas.
+
+## 6. Processamento agendado
+
+Usar Cron Trigger para:
+- Encontrar notificações elegíveis.
+- Enviar lembretes.
+- Encerrar dias.
+- Reconciliar processamento pendente.
+
+As rotinas devem ser paginadas, tolerar falhas parciais e usar registros de idempotência. Não manter uma única execução longa para todos os usuários.
+
+## 7. Consistência
+
+- Registro de hábito: upsert com unicidade `(habit_id, log_date)`.
+- Pontos: inserir evento com chave única de idempotência.
+- Conquista: unicidade `(user_id, achievement_id)`.
+- Notificação: unicidade `(user_id, notification_type, notification_date)`.
+- Operações correlatas devem usar transações D1 quando suportadas pelo padrão de execução adotado.
+- Em falha parcial, reconciliar a partir dos eventos persistidos.
+
+## 8. Estrutura recomendada
+
+```text
+src/
+  app/
+  components/
+  pages/
+  hooks/
+  services/
+  types/
+  styles/
+worker/
+  index.ts
+  middleware/
+  routes/
+  services/
+  jobs/
+  telegram/
+  lib/
+database/
+  migrations/
+  seeds/
+tests/
+  unit/
+  integration/
+docs/
+```
+
+## 9. Ambientes
+
+Manter ambientes separados:
+- Desenvolvimento local.
+- Staging.
+- Produção.
+
+Cada ambiente deve ter D1 próprio e bot/token apropriado. Não testar rotinas de produção com dados reais sem autorização.
+
+### 9.1 Implementação da Fase 1
+
+- O frontend (Vite, porta 5173) e o Worker (Wrangler, porta 8787) rodam separados em desenvolvimento; o Vite encaminha `/api` para o Worker.
+- Em produção o Worker também serve os assets do frontend (`dist/`) pelo mecanismo de static assets, com `run_worker_first` para `/api/*`, mantendo API e interface na mesma origem.
+- O bot é atendido pelo próprio Worker em `POST /api/v1/telegram/webhook`, protegido pelo segredo `X-Telegram-Bot-Api-Secret-Token` (`TELEGRAM_WEBHOOK_SECRET`).
+- As variáveis públicas ficam em `wrangler.toml` (`[vars]`); os segredos ficam em `.dev.vars` (local) e em `wrangler secret` (remoto).
+- A janela de validade do `auth_date` é configurável por `TELEGRAM_AUTH_MAX_AGE_SECONDS` (padrão: 86400 segundos).
+
+## 10. Observabilidade
+
+Registrar logs estruturados com:
+- request ID;
+- nome da rotina;
+- tipo de evento;
+- resultado;
+- código de erro.
+
+Não registrar tokens, `initData` completo ou conteúdo pessoal desnecessário.

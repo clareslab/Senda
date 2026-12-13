@@ -1,0 +1,208 @@
+# API REST — `/api/v1`
+
+## Padrões
+
+- JSON em todas as respostas.
+- Datas de negócio em `YYYY-MM-DD`.
+- Horários locais em `HH:mm`.
+- Erros padronizados.
+- Autenticação por `Authorization: tma <initData>`.
+- Identidade obtida no backend; nunca aceitar `user_id` do cliente como autoridade.
+
+Resposta de sucesso:
+```json
+{ "success": true, "data": {}, "error": null }
+```
+
+Resposta de erro:
+```json
+{
+  "success": false,
+  "data": null,
+  "error": { "code": "VALIDATION_ERROR", "message": "Dados inválidos." }
+}
+```
+
+## Usuário
+
+### `GET /me`
+Retorna perfil mínimo e estado do onboarding.
+
+A identidade vem exclusivamente do `initData` validado no backend. Nenhum
+parâmetro de cliente (`user_id`, `telegram_id`) é aceito ou considerado.
+
+Resposta:
+
+```json
+{
+  "success": true,
+  "data": {
+    "firstName": "Ana",
+    "username": "ana",
+    "timezone": "America/Sao_Paulo",
+    "onboardingCompleted": false,
+    "createdAt": "2026-12-12T18:00:00.000Z",
+    "updatedAt": "2026-12-12T18:00:00.000Z"
+  },
+  "error": null
+}
+```
+
+O usuário é criado no primeiro acesso válido e reutilizado nos acessos seguintes
+(upsert por `telegram_id`).
+
+### `PATCH /me`
+Atualiza somente campos permitidos, como nome de exibição quando aplicável. Não permite alterar `telegram_id`.
+
+## Hábitos
+
+### `GET /habits`
+Query opcional: `date=YYYY-MM-DD`, `include_archived=false`.
+
+### `POST /habits`
+Body:
+```json
+{
+  "name": "Caminhar",
+  "description": null,
+  "category_id": 2,
+  "icon": "footprints",
+  "frequency_type": "WEEKDAYS",
+  "weekdays": [1, 3, 5],
+  "weekly_target": null,
+  "start_date": "2026-12-12"
+}
+```
+
+### `GET /habits/:id`
+Retorna um hábito pertencente ao usuário autenticado.
+
+### `PATCH /habits/:id`
+Atualiza campos permitidos. Mudança de frequência deve preservar histórico e aplicar a partir de uma data de vigência validada.
+
+### `DELETE /habits/:id`
+Arquiva, não apaga definitivamente.
+
+### `GET /habit-library`
+Retorna biblioteca categorizada mantida pelo sistema.
+
+## Registros e calendário
+
+### `GET /logs?from=YYYY-MM-DD&to=YYYY-MM-DD`
+Consulta registros do usuário dentro do período.
+
+### `PUT /habits/:id/logs/:date`
+Body:
+```json
+{ "status": "DONE" }
+```
+ou
+```json
+{ "status": "NOT_DONE" }
+```
+
+Regras:
+- Verificar propriedade e aplicabilidade do hábito.
+- Permitir hoje e seis dias anteriores.
+- Rejeitar datas futuras.
+- Upsert usando unicidade `(habit_id, log_date)`.
+- Executar avaliação de eventos pontuáveis sem duplicidade.
+
+### `GET /calendar?from=YYYY-MM-DD&to=YYYY-MM-DD`
+Retorna estado e progresso diário para o intervalo.
+
+### `GET /daily-summary?date=YYYY-MM-DD`
+Retorna hábitos previstos, estados e progresso.
+
+## Notificações
+
+### `GET /notifications/settings`
+Retorna horários e ativações.
+
+### `PUT /notifications/settings`
+Body:
+```json
+{
+  "primary_enabled": true,
+  "primary_time": "08:00",
+  "secondary_enabled": true,
+  "secondary_time": "20:00"
+}
+```
+
+Validar formato e evitar horários idênticos se isso gerar notificações redundantes.
+
+## Gamificação
+
+### `GET /gamification/summary`
+Retorna pontos, nível, sequência atual e recorde.
+
+### `GET /gamification/history?limit=50&cursor=...`
+Retorna ledger paginado.
+
+### `GET /achievements`
+Retorna conquistas disponíveis e desbloqueadas.
+
+## Metas
+
+### `GET /goals`
+Lista metas do usuário.
+
+### `POST /goals`
+Body:
+```json
+{
+  "title": "Caminhar três vezes",
+  "goal_type": "HABIT",
+  "habit_id": 12,
+  "target_value": 3,
+  "metric": "COMPLETIONS",
+  "period_start": "2026-12-14",
+  "period_end": "2026-12-20"
+}
+```
+
+### `PATCH /goals/:id`
+Atualiza meta pertencente ao usuário.
+
+### `DELETE /goals/:id`
+Encerra ou arquiva a meta, preservando histórico.
+
+## Analytics
+
+- `GET /analytics/overview?period=week|month|all`
+- `GET /analytics/daily?from=...&to=...`
+- `GET /analytics/habits?from=...&to=...`
+- `GET /analytics/categories?from=...&to=...`
+- `GET /analytics/weekly?from=...&to=...`
+- `GET /analytics/monthly?from=...&to=...`
+
+## Endpoints internos
+
+Rotinas Cron não devem ser expostas como endpoints públicos sem autenticação própria. Preferir handlers internos do Worker acionados pelo evento scheduled. Se for necessário endpoint operacional, proteger com segredo separado, rotação e validação rigorosa.
+
+### `POST /telegram/webhook`
+
+Recebe as atualizações do Telegram Bot API (Fase 1). Substitui o prefixo
+`/api/v1` pelo caminho completo: `POST /api/v1/telegram/webhook`.
+
+- Exige o cabeçalho `X-Telegram-Bot-Api-Secret-Token` igual a `TELEGRAM_WEBHOOK_SECRET`; caso contrário responde `401 INVALID_WEBHOOK_SECRET`.
+- Corpo no formato de atualização do Telegram (`update_id`, `message`).
+- O comando `/start` responde com mensagem de boas-vindas e botão `web_app` apontando para `APP_BASE_URL`.
+- Mensagens sem comando são ignoradas.
+
+## Códigos de erro (Fase 1)
+
+| Código | HTTP | Origem |
+|---|---|---|
+| `AUTH_REQUIRED` | 401 | Cabeçalho `Authorization: tma <initData>` ausente ou malformado. |
+| `INVALID_AUTH_DATA` | 401 | Assinatura inválida, payload malformado ou `auth_date` inconsistente. |
+| `AUTH_EXPIRED` | 401 | `auth_date` fora da janela de validade (`TELEGRAM_AUTH_MAX_AGE_SECONDS`, padrão 24h). |
+| `AUTH_NOT_CONFIGURED` | 500 | `TELEGRAM_BOT_TOKEN` ausente no ambiente do Worker. |
+| `FORBIDDEN_ORIGIN` | 403 | Origem fora de `CORS_ALLOWED_ORIGINS` e da `APP_BASE_URL`. |
+| `INVALID_WEBHOOK_SECRET` | 401 | Segredo do webhook do Telegram inválido. |
+| `INVALID_REQUEST` | 400 | Corpo da requisição inválido. |
+| `METHOD_NOT_ALLOWED` | 405 | Método HTTP não suportado na rota. |
+| `NOT_FOUND` | 404 | Rota inexistente. |
+| `TELEGRAM_API_ERROR` | 502 | Falha ao chamar a Bot API. |
+| `INTERNAL_ERROR` | 500 | Erro inesperado (detalhes ficam apenas nos logs estruturados). |

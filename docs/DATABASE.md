@@ -1,0 +1,166 @@
+# Modelo de dados — Cloudflare D1
+
+> **Escopo da Fase 1:** a migration `database/migrations/0001_create_users.sql` cria
+> apenas a tabela `users`. As demais tabelas deste documento serão criadas em
+> migrations versionadas nas fases seguintes, sem antecipação de colunas.
+
+## Convenções
+
+- SQLite via Cloudflare D1.
+- Datas de negócio: `YYYY-MM-DD`.
+- Timestamps: UTC ISO 8601.
+- IDs internos: `INTEGER PRIMARY KEY`.
+- FKs e índices explícitos.
+- `PRAGMA foreign_keys = ON` conforme suporte e configuração do ambiente.
+- Toda entidade de usuário deve ser isolada por `user_id`.
+
+## Tabelas
+
+### users
+- `id INTEGER PRIMARY KEY`
+- `telegram_id TEXT NOT NULL UNIQUE`
+- `first_name TEXT`
+- `username TEXT`
+- `timezone TEXT NOT NULL DEFAULT 'America/Sao_Paulo'`
+- `onboarding_completed INTEGER NOT NULL DEFAULT 0`
+- `created_at TEXT NOT NULL`
+- `updated_at TEXT NOT NULL`
+
+### categories
+- `id INTEGER PRIMARY KEY`
+- `code TEXT NOT NULL UNIQUE`
+- `name TEXT NOT NULL`
+- `icon TEXT`
+- `description TEXT`
+- `active INTEGER NOT NULL DEFAULT 1`
+
+Categorias iniciais são dados de seed mantidos pelo sistema.
+
+### habits
+- `id INTEGER PRIMARY KEY`
+- `user_id INTEGER NOT NULL REFERENCES users(id)`
+- `category_id INTEGER REFERENCES categories(id)`
+- `name TEXT NOT NULL`
+- `description TEXT`
+- `icon TEXT`
+- `frequency_type TEXT NOT NULL CHECK (frequency_type IN ('DAILY','WEEKDAYS','WEEKLY_TARGET'))`
+- `weekly_target INTEGER`
+- `active INTEGER NOT NULL DEFAULT 1`
+- `start_date TEXT NOT NULL`
+- `end_date TEXT`
+- `created_at TEXT NOT NULL`
+- `updated_at TEXT NOT NULL`
+
+Validação: `weekly_target` obrigatório e entre 1 e 7 quando `frequency_type='WEEKLY_TARGET'`.
+
+### habit_schedule
+- `id INTEGER PRIMARY KEY`
+- `habit_id INTEGER NOT NULL REFERENCES habits(id)`
+- `weekday INTEGER NOT NULL CHECK (weekday BETWEEN 1 AND 7)`
+- `UNIQUE(habit_id, weekday)`
+
+Usado para `WEEKDAYS`. Para outras frequências, não é necessário preencher.
+
+### habit_logs
+- `id INTEGER PRIMARY KEY`
+- `habit_id INTEGER NOT NULL REFERENCES habits(id)`
+- `user_id INTEGER NOT NULL REFERENCES users(id)`
+- `log_date TEXT NOT NULL`
+- `status TEXT NOT NULL CHECK (status IN ('DONE','NOT_DONE'))`
+- `source TEXT NOT NULL CHECK (source IN ('USER'))`
+- `created_at TEXT NOT NULL`
+- `updated_at TEXT NOT NULL`
+- `UNIQUE(habit_id, log_date)`
+
+`UNRECORDED_CLOSED` não é gravado como log; é um estado derivado após encerramento. A API verifica também que o `user_id` corresponde ao proprietário do hábito.
+
+### points_history
+- `id INTEGER PRIMARY KEY`
+- `user_id INTEGER NOT NULL REFERENCES users(id)`
+- `event_type TEXT NOT NULL`
+- `idempotency_key TEXT NOT NULL`
+- `reference_id TEXT`
+- `points INTEGER NOT NULL CHECK (points > 0)`
+- `description TEXT`
+- `created_at TEXT NOT NULL`
+- `UNIQUE(user_id, idempotency_key)`
+
+Não armazenar débitos para penalizar falhas. Correções não removem eventos já concedidos.
+
+### achievements
+- `id INTEGER PRIMARY KEY`
+- `code TEXT NOT NULL UNIQUE`
+- `name TEXT NOT NULL`
+- `description TEXT`
+- `icon TEXT`
+- `criteria_json TEXT NOT NULL`
+- `active INTEGER NOT NULL DEFAULT 1`
+
+### user_achievements
+- `id INTEGER PRIMARY KEY`
+- `user_id INTEGER NOT NULL REFERENCES users(id)`
+- `achievement_id INTEGER NOT NULL REFERENCES achievements(id)`
+- `unlocked_at TEXT NOT NULL`
+- `UNIQUE(user_id, achievement_id)`
+
+### notification_settings
+- `id INTEGER PRIMARY KEY`
+- `user_id INTEGER NOT NULL UNIQUE REFERENCES users(id)`
+- `primary_enabled INTEGER NOT NULL DEFAULT 1`
+- `primary_time TEXT NOT NULL DEFAULT '08:00'`
+- `secondary_enabled INTEGER NOT NULL DEFAULT 1`
+- `secondary_time TEXT NOT NULL DEFAULT '20:00'`
+- `created_at TEXT NOT NULL`
+- `updated_at TEXT NOT NULL`
+
+### notification_history
+- `id INTEGER PRIMARY KEY`
+- `user_id INTEGER NOT NULL REFERENCES users(id)`
+- `notification_type TEXT NOT NULL CHECK (notification_type IN ('PRIMARY','SECONDARY'))`
+- `notification_date TEXT NOT NULL`
+- `status TEXT NOT NULL CHECK (status IN ('PENDING','SENT','FAILED','SKIPPED'))`
+- `sent_at TEXT`
+- `error_message TEXT`
+- `UNIQUE(user_id, notification_type, notification_date)`
+
+### goals
+- `id INTEGER PRIMARY KEY`
+- `user_id INTEGER NOT NULL REFERENCES users(id)`
+- `habit_id INTEGER REFERENCES habits(id)`
+- `title TEXT NOT NULL`
+- `goal_type TEXT NOT NULL CHECK (goal_type IN ('HABIT','WEEKLY','MONTHLY'))`
+- `target_value INTEGER NOT NULL CHECK (target_value > 0)`
+- `metric TEXT NOT NULL CHECK (metric IN ('COMPLETIONS','COMPLETE_DAYS','PERCENTAGE'))`
+- `period_start TEXT NOT NULL`
+- `period_end TEXT NOT NULL`
+- `active INTEGER NOT NULL DEFAULT 1`
+- `created_at TEXT NOT NULL`
+
+### user_settings
+- `id INTEGER PRIMARY KEY`
+- `user_id INTEGER NOT NULL UNIQUE REFERENCES users(id)`
+- `preferences_json TEXT NOT NULL DEFAULT '{}'`
+- `created_at TEXT NOT NULL`
+- `updated_at TEXT NOT NULL`
+
+## Índices
+
+Criar índices em:
+- `habits(user_id, active)`
+- `habit_logs(user_id, log_date)`
+- `habit_logs(habit_id, log_date)`
+- `points_history(user_id, created_at)`
+- `user_achievements(user_id, unlocked_at)`
+- `notification_history(user_id, notification_date)`
+- `goals(user_id, active, period_start, period_end)`
+
+## Regras importantes
+
+1. Não permitir log para data em que o hábito não estava vigente ou não era aplicável.
+2. Validar propriedade do hábito no backend.
+3. `habit_logs` não pode duplicar o mesmo hábito na mesma data.
+4. `points_history` é append-only no fluxo normal.
+5. Não apagar logs ao arquivar hábitos.
+6. A biblioteca inicial deve ser inserida por seed.
+7. Toda mudança estrutural deve gerar migration SQL versionada.
+8. Criar testes de migration e integridade.

@@ -1,0 +1,1617 @@
+# DOCUMENTO MESTRE DO PROJETO
+## Aplicativo de Hábitos — Telegram Mini App
+
+**Versão:** 1.0  
+**Status:** Especificação consolidada para desenvolvimento  
+**Nome do produto:** Provisório — a definir  
+**Plataforma:** Telegram Mini App  
+**Infraestrutura:** Cloudflare Workers + Cloudflare D1  
+**Desenvolvimento:** Antigravity + Terminal + GitHub  
+**Fuso horário:** America/Sao_Paulo
+
+---
+
+# 1. VISÃO DO PRODUTO
+
+## 1.1. Conceito
+
+Desenvolver um aplicativo de acompanhamento de hábitos saudáveis, acessível exclusivamente pelo Telegram.
+
+O aplicativo permitirá que cada usuário cadastre hábitos, defina sua frequência, acompanhe a execução diária e visualize sua evolução ao longo do tempo.
+
+O sistema utilizará notificações, indicadores visuais e gamificação para estimular a consistência.
+
+A experiência deve ser simples, funcional e rápida.
+
+O objetivo não é criar um jogo. É criar uma ferramenta de desenvolvimento pessoal que utilize elementos de gamificação para incentivar a continuidade.
+
+## 1.2. Problema que o produto resolve
+
+A dificuldade de manter hábitos está relacionada, entre outros fatores, à falta de acompanhamento, à ausência de indicadores de progresso e à dificuldade de retomar uma rotina depois de uma interrupção.
+
+O aplicativo deverá oferecer:
+
+- Organização dos hábitos.
+- Lembretes automáticos.
+- Registro diário de execução.
+- Histórico de desempenho.
+- Visualização da consistência.
+- Metas individuais.
+- Reconhecimento de conquistas.
+- Incentivo à retomada após períodos de inatividade.
+
+## 1.3. Público-alvo
+
+Aplicativo público, multiusuário, sem restrição a um grupo específico.
+
+Cada usuário terá seus próprios hábitos, registros, metas, pontuação e indicadores.
+
+Não haverá compartilhamento de informações pessoais entre usuários no MVP.
+
+---
+
+# 2. PRINCÍPIOS DO PRODUTO
+
+O desenvolvimento deverá respeitar os seguintes princípios:
+
+1. **Simplicidade:** poucas ações para registrar um hábito.
+2. **Consistência:** priorizar o acompanhamento contínuo.
+3. **Não punição:** nunca retirar pontos já conquistados por falhas posteriores.
+4. **Transparência:** diferenciar hábitos pendentes, realizados e não realizados.
+5. **Privacidade:** cada usuário acessa exclusivamente seus próprios dados.
+6. **Autonomia:** o usuário define seus hábitos, frequências e horários.
+7. **Retomada:** uma interrupção não deve comprometer todo o progresso acumulado.
+8. **Confiabilidade:** notificações, registros e pontuação devem ser processados no servidor.
+
+---
+
+# 3. ESCOPO FUNCIONAL
+
+O MVP deverá contemplar:
+
+| Módulo | Funcionalidade |
+|---|---|
+| Acesso | Autenticação pelo Telegram |
+| Onboarding | Apresentação inicial e cadastro dos primeiros hábitos |
+| Hábitos | Cadastro, edição, ativação e desativação |
+| Biblioteca | Sugestões organizadas por categorias |
+| Frequência | Configuração de dias e quantidade semanal |
+| Registro | Marcação de realizado ou não realizado |
+| Histórico | Consulta e edição dos últimos 7 dias |
+| Calendário | Visualização diária do progresso |
+| Notificações | Lembrete principal e lembrete de pendências |
+| Gamificação | Pontos, níveis, recordes e conquistas |
+| Metas | Metas individuais, semanais e mensais |
+| Indicadores | Gráficos e estatísticas de desempenho |
+| Administração | Gerenciamento das informações pelo próprio Mini App |
+
+Não fazem parte do MVP:
+
+- Rede social entre usuários.
+- Ranking público.
+- Compartilhamento de resultados.
+- Integração com aplicativos de saúde.
+- Inteligência artificial para recomendação de hábitos.
+- Aplicativo nativo para Android ou iOS.
+- Painel administrativo externo.
+- Assinaturas e monetização.
+
+---
+
+# 4. ARQUITETURA TECNOLÓGICA
+
+## 4.1. Tecnologias
+
+| Camada | Tecnologia |
+|---|---|
+| Interface | React |
+| Linguagem | TypeScript |
+| Estilização | Tailwind CSS |
+| Componentes | Biblioteca de componentes própria |
+| Integração Telegram | Telegram Web Apps SDK |
+| Backend | Cloudflare Workers |
+| Banco de dados | Cloudflare D1 |
+| Agendamento | Cloudflare Cron Triggers |
+| Notificações | Telegram Bot API |
+| Gráficos | Recharts |
+| Versionamento | GitHub |
+| Desenvolvimento assistido | Antigravity |
+
+Não utilizar Supabase ou Firebase.
+
+## 4.2. Arquitetura lógica
+
+```text
+                 TELEGRAM
+                     |
+             TELEGRAM BOT
+                     |
+              MINI APP
+           React + TypeScript
+                     |
+             CLOUDFLARE
+                     |
+              WORKERS API
+                     |
+          AUTENTICAÇÃO TELEGRAM
+                     |
+              REGRAS DE NEGÓCIO
+                     |
+               CLOUDFLARE D1
+                     |
+        +------------+------------+
+        |                         |
+   DADOS DO USUÁRIO          HISTÓRICO
+        |                         |
+        +------------+------------+
+                     |
+              CRON TRIGGERS
+                     |
+              TELEGRAM BOT API
+                     |
+               NOTIFICAÇÕES
+```
+
+## 4.3. Responsabilidades
+
+**Telegram Bot**
+- Identificar o usuário.
+- Iniciar o processo de acesso.
+- Apresentar o botão para abrir o Mini App.
+- Enviar notificações.
+- Receber comandos básicos de inicialização.
+
+**Mini App**
+- Apresentar a interface.
+- Permitir gerenciamento dos hábitos.
+- Registrar atividades.
+- Exibir calendário, metas e indicadores.
+- Apresentar pontuação e conquistas.
+
+**Cloudflare Workers**
+- Disponibilizar a API.
+- Validar a autenticação.
+- Aplicar regras de negócio.
+- Processar registros.
+- Calcular pontuação.
+- Gerenciar notificações.
+- Proteger o acesso aos dados.
+
+**Cloudflare D1**
+- Armazenar usuários.
+- Armazenar hábitos.
+- Armazenar registros.
+- Armazenar pontuação.
+- Armazenar conquistas.
+- Armazenar metas e configurações.
+
+---
+
+# 5. AUTENTICAÇÃO E SEGURANÇA
+
+## 5.1. Autenticação
+
+O acesso será realizado exclusivamente pelo Telegram.
+
+O Mini App deverá utilizar o mecanismo oficial de autenticação do Telegram Web Apps.
+
+O backend deverá validar o parâmetro `initData`, verificando sua assinatura HMAC conforme a documentação oficial.
+
+O sistema não deverá confiar em informações de identidade enviadas diretamente pelo navegador.
+
+O identificador do usuário deverá ser obtido somente após a validação da autenticação.
+
+## 5.2. Isolamento dos dados
+
+Todas as consultas e operações deverão considerar o identificador Telegram validado.
+
+Um usuário não poderá:
+
+- Consultar hábitos de terceiros.
+- Consultar registros de terceiros.
+- Alterar metas de terceiros.
+- Consultar pontuação de terceiros.
+- Modificar configurações de terceiros.
+
+## 5.3. Segurança adicional
+
+- Token do bot armazenado em variável secreta do Cloudflare.
+- Nunca disponibilizar credenciais no frontend.
+- Validar os parâmetros recebidos pela API.
+- Implementar controle de acesso em todas as rotas.
+- Utilizar consultas parametrizadas no D1.
+- Implementar proteção contra requisições duplicadas.
+- Registrar erros relevantes sem armazenar dados sensíveis desnecessários.
+
+---
+
+# 6. EXPERIÊNCIA DO USUÁRIO
+
+## 6.1. Primeiro acesso
+
+O primeiro acesso deverá apresentar uma introdução rápida.
+
+Fluxo:
+
+1. Usuário inicia o bot.
+2. Bot apresenta o botão para abrir o aplicativo.
+3. Usuário abre o Mini App.
+4. Backend valida a autenticação.
+5. Sistema identifica que é o primeiro acesso.
+6. Aplicativo apresenta uma introdução breve.
+7. Usuário acessa a biblioteca de hábitos.
+8. Usuário seleciona ou cadastra seus primeiros hábitos.
+9. Usuário configura o horário das notificações.
+10. Sistema apresenta a tela principal.
+
+O onboarding deverá ser curto. Não exigir informações que não sejam necessárias ao funcionamento.
+
+## 6.2. Navegação principal
+
+A navegação deverá conter quatro áreas:
+
+1. **Hoje:** acompanhamento diário.
+2. **Calendário:** histórico de execução.
+3. **Evolução:** gráficos e indicadores.
+4. **Perfil:** metas, conquistas e configurações.
+
+A tela principal deverá priorizar o registro dos hábitos.
+
+---
+
+# 7. MÓDULO DE HÁBITOS
+
+## 7.1. Cadastro
+
+Cada hábito deverá possuir:
+
+- Nome.
+- Descrição opcional.
+- Ícone.
+- Categoria.
+- Frequência.
+- Dias da semana, quando aplicável.
+- Quantidade semanal, quando aplicável.
+- Data de início.
+- Status ativo ou inativo.
+
+## 7.2. Cadastro manual
+
+O usuário poderá criar hábitos livremente.
+
+Exemplos:
+
+- Beber água.
+- Caminhar.
+- Ler.
+- Meditar.
+- Estudar.
+- Dormir no horário.
+- Praticar exercícios.
+
+## 7.3. Biblioteca de hábitos
+
+A biblioteca deverá apresentar sugestões organizadas por categorias.
+
+Categorias iniciais:
+
+| Categoria | Exemplos |
+|---|---|
+| Saúde | Beber água, alimentação equilibrada |
+| Exercícios | Caminhar, correr, alongar |
+| Intelectual | Ler, estudar, aprender idioma |
+| Mental | Meditar, escrever, refletir |
+| Produtividade | Planejar o dia, organizar tarefas |
+| Sono | Dormir no horário, evitar telas |
+| Pessoal | Cuidar de si, desenvolver habilidades |
+
+O usuário poderá selecionar um hábito da biblioteca e personalizar suas configurações.
+
+A biblioteca deverá ser mantida pelo sistema, sem depender de cadastro manual pelo usuário.
+
+## 7.4. Frequência
+
+O sistema deverá oferecer três modalidades:
+
+**Diária**
+
+O hábito deve ser realizado todos os dias.
+
+**Dias específicos**
+
+O usuário escolhe os dias da semana.
+
+Exemplo: segunda, quarta e sexta.
+
+**Quantidade semanal**
+
+O usuário define quantas vezes deseja realizar o hábito por semana.
+
+Exemplo: três vezes por semana.
+
+A semana será considerada de segunda-feira a domingo.
+
+Para hábitos com frequência semanal, o sistema contabilizará a quantidade de realizações dentro da semana. O usuário poderá distribuir essas realizações livremente.
+
+## 7.5. Edição e exclusão
+
+O usuário poderá:
+
+- Alterar nome.
+- Alterar descrição.
+- Alterar ícone.
+- Alterar categoria.
+- Alterar frequência.
+- Desativar um hábito.
+- Reativar um hábito.
+
+A desativação não deverá apagar o histórico.
+
+A exclusão definitiva deverá ser evitada no MVP. Quando necessário, utilizar exclusão lógica ou arquivamento.
+
+Alterações de frequência terão efeito a partir da data de vigência definida pelo sistema. O histórico anterior deverá permanecer preservado.
+
+---
+
+# 8. REGISTRO DIÁRIO
+
+## 8.1. Estados possíveis
+
+Cada hábito deverá possuir um dos seguintes estados na data consultada:
+
+| Estado | Significado |
+|---|---|
+| Pendente | Ainda não houve registro e o dia está aberto |
+| Realizado | Usuário confirmou a realização |
+| Não realizado | Usuário confirmou que não realizou |
+| Encerrado sem registro | Dia encerrado sem manifestação do usuário |
+| Não aplicável | Hábito não estava previsto para aquela data |
+
+É fundamental preservar a diferença entre uma falha registrada e a ausência de registro.
+
+## 8.2. Ações do usuário
+
+Cada card de hábito deverá apresentar:
+
+- Botão Realizado.
+- Botão Não realizado.
+
+O usuário poderá alterar a marcação dentro do prazo permitido.
+
+O sistema deverá atualizar os indicadores imediatamente após a alteração.
+
+## 8.3. Edição retroativa
+
+Será permitido editar registros dos últimos sete dias.
+
+Regra:
+
+- O dia atual poderá ser editado normalmente.
+- Os seis dias anteriores também poderão ser editados.
+- Dias anteriores a esse período serão bloqueados.
+- A referência será a data local de São Paulo.
+
+A alteração não poderá gerar pontuação duplicada.
+
+Se uma correção modificar a elegibilidade para uma conquista, o sistema deverá atualizar o estado da conquista sem retirar pontos históricos já concedidos.
+
+## 8.4. Encerramento diário
+
+O sistema deverá considerar o encerramento do dia às 23h59, no fuso `America/Sao_Paulo`.
+
+Ao encerrar o dia:
+
+- Hábitos realizados permanecem realizados.
+- Hábitos explicitamente não realizados permanecem não realizados.
+- Hábitos sem registro passam a ser classificados como encerrados sem registro.
+- O sistema atualiza os indicadores diários.
+- O sistema avalia bônus e conquistas.
+
+O encerramento deverá ser executado por rotina agendada e possuir mecanismo de recuperação caso uma execução falhe.
+
+Não é necessário criar registros artificiais para cada hábito sem resposta. O estado poderá ser derivado da data, do registro existente e do encerramento do dia.
+
+---
+
+# 9. CALENDÁRIO
+
+## 9.1. Calendário principal
+
+A tela Hoje deverá apresentar uma faixa horizontal com sete dias:
+
+- Três dias anteriores.
+- Dia atual em destaque.
+- Três dias posteriores.
+
+Cada dia deverá apresentar um indicador visual de progresso.
+
+Ao selecionar uma data, o sistema deverá atualizar a lista de hábitos correspondente.
+
+## 9.2. Estados visuais
+
+| Estado | Representação |
+|---|---|
+| Dia completo | Indicador de conclusão |
+| Dia incompleto | Indicador parcial |
+| Dia sem registros | Indicador neutro |
+| Dia futuro | Indicador discreto |
+
+Um dia será considerado completo quando todos os hábitos previstos para aquela data tiverem sido realizados.
+
+Um dia incompleto será aquele que possuir pelo menos um hábito não realizado ou encerrado sem registro.
+
+Um dia sem registros será aquele que não possuir hábitos previstos ou registros aplicáveis.
+
+Dias futuros não deverão ser contabilizados como falhas.
+
+## 9.3. Progresso diário
+
+Exemplo:
+
+**3 de 4 hábitos realizados — 75%**
+
+O percentual deverá considerar somente os hábitos previstos para a data.
+
+A fórmula será:
+
+`Hábitos realizados / Hábitos previstos × 100`
+
+O sistema deverá apresentar também a quantidade absoluta, evitando depender exclusivamente do percentual.
+
+---
+
+# 10. NOTIFICAÇÕES
+
+## 10.1. Configuração
+
+O usuário poderá configurar:
+
+- Horário do lembrete principal.
+- Ativação ou desativação do lembrete secundário.
+- Horário do lembrete secundário.
+
+Os dois horários serão independentes.
+
+O padrão inicial será:
+
+- Lembrete principal: 08h00.
+- Segundo lembrete: 20h00.
+
+O usuário poderá alterar esses horários.
+
+## 10.2. Lembrete principal
+
+O lembrete principal deverá informar que existem hábitos programados para o dia.
+
+A mensagem deverá conter um botão para abrir o Mini App.
+
+Exemplo:
+
+"Seu dia começou. Reserve alguns minutos para acompanhar seus hábitos."
+
+## 10.3. Segundo lembrete
+
+O segundo lembrete somente será enviado se:
+
+- Estiver ativado.
+- Existirem hábitos previstos para o dia.
+- Houver hábitos ainda pendentes.
+- O usuário tiver iniciado a conversa com o bot.
+
+A mensagem deverá ser objetiva.
+
+Exemplo:
+
+"Você ainda tem hábitos pendentes hoje. Seu progresso depende da próxima ação."
+
+## 10.4. Regras técnicas
+
+As notificações serão processadas por Cloudflare Cron Triggers.
+
+O sistema deverá:
+
+- Consultar os usuários elegíveis.
+- Considerar o horário local.
+- Verificar se a notificação já foi enviada.
+- Verificar se ainda existem hábitos pendentes.
+- Evitar envios duplicados.
+- Registrar o resultado do envio.
+
+O bot não poderá iniciar uma conversa privada com um usuário que nunca tenha iniciado o bot.
+
+O sistema deverá tratar falhas da Telegram Bot API sem interromper o processamento dos demais usuários.
+
+---
+
+# 11. GAMIFICAÇÃO
+
+## 11.1. Princípio
+
+A gamificação deverá reconhecer a consistência e incentivar a retomada.
+
+Pontos acumulados nunca serão retirados por falhas posteriores.
+
+O usuário poderá perder uma sequência atual, mas não perderá pontos conquistados.
+
+## 11.2. Pontuação
+
+Modelo inicial:
+
+| Evento | Pontuação |
+|---|---:|
+| Hábito realizado | +10 pontos |
+| Todos os hábitos do dia realizados | +20 pontos |
+| Sequência de 7 dias completos | +50 pontos |
+| Sequência de 30 dias completos | +200 pontos |
+
+Os pontos serão concedidos uma única vez por evento elegível.
+
+Registros alterados posteriormente deverão passar por reconciliação para impedir duplicidade.
+
+## 11.3. Níveis
+
+| Nível | Pontuação acumulada |
+|---|---:|
+| Iniciante | 0 |
+| Consistente | 300 |
+| Disciplinado | 800 |
+| Determinado | 1.500 |
+| Imparável | 3.000 |
+| Mestre dos Hábitos | 5.000 |
+
+O nível será calculado com base na pontuação total acumulada.
+
+## 11.4. Sequências
+
+O sistema deverá acompanhar:
+
+- Sequência atual de dias completos.
+- Maior sequência histórica.
+- Data da maior sequência.
+- Total de dias completos.
+
+Uma sequência será interrompida quando um dia elegível não for completado.
+
+Dias sem hábitos previstos não deverão interromper a sequência.
+
+Uma nova sequência poderá ser iniciada sem qualquer penalização de pontos.
+
+## 11.5. Conquistas e medalhas
+
+O sistema deverá oferecer conquistas relacionadas a:
+
+- Primeiro hábito realizado.
+- Primeiro dia completo.
+- Primeira semana completa.
+- Sete dias consecutivos.
+- Trinta dias consecutivos.
+- Cem hábitos realizados.
+- Quinhentos hábitos realizados.
+- Mil hábitos realizados.
+- Retomada após período de inatividade.
+
+As conquistas deverão possuir:
+
+- Nome.
+- Descrição.
+- Ícone.
+- Critério de desbloqueio.
+- Data de desbloqueio.
+
+A estrutura deverá permitir a inclusão de novas conquistas sem alteração significativa do código.
+
+## 11.6. Integridade da pontuação
+
+A pontuação deverá ser processada exclusivamente no backend.
+
+O histórico de pontos deverá funcionar como um ledger de eventos.
+
+Cada concessão deverá possuir uma chave de idempotência.
+
+Uma mesma ação não poderá gerar pontos duas vezes.
+
+Correções de registros deverão preservar a integridade do histórico financeiro de pontos, sem subtrair pontos já conquistados.
+
+---
+
+# 12. METAS
+
+O aplicativo deverá permitir metas individuais, semanais e mensais.
+
+## 12.1. Metas individuais
+
+Associadas a um hábito específico.
+
+Exemplos:
+
+- Ler 20 minutos por dia.
+- Caminhar três vezes por semana.
+- Meditar cinco vezes por semana.
+
+No MVP, o sistema acompanhará a frequência e a quantidade de realizações. Não será necessário registrar duração, distância ou volume.
+
+## 12.2. Metas semanais
+
+Exemplos:
+
+- Completar cinco dias da semana.
+- Realizar 15 hábitos.
+- Atingir 80% de execução.
+
+## 12.3. Metas mensais
+
+Exemplos:
+
+- Completar 20 dias no mês.
+- Realizar 60 hábitos.
+- Manter 85% de consistência.
+
+## 12.4. Acompanhamento
+
+Cada meta deverá apresentar:
+
+- Descrição.
+- Período.
+- Progresso atual.
+- Objetivo.
+- Percentual de conclusão.
+- Status.
+
+Status possíveis:
+
+- Em andamento.
+- Concluída.
+- Não atingida.
+- Encerrada.
+
+Metas concluídas deverão permanecer no histórico.
+
+---
+
+# 13. INDICADORES E EVOLUÇÃO
+
+A tela Evolução deverá apresentar os seguintes indicadores:
+
+## 13.1. Indicadores gerais
+
+- Total de hábitos realizados.
+- Total de dias completos.
+- Percentual geral de consistência.
+- Pontuação acumulada.
+- Nível atual.
+- Maior sequência.
+- Sequência atual.
+
+## 13.2. Indicadores por período
+
+O usuário poderá consultar:
+
+- Visão semanal.
+- Visão mensal.
+- Histórico completo.
+
+## 13.3. Indicadores por hábito
+
+- Quantidade de realizações.
+- Percentual de conclusão.
+- Frequência planejada.
+- Evolução ao longo do tempo.
+
+## 13.4. Indicadores por categoria
+
+- Total de realizações.
+- Percentual de conclusão.
+- Comparação entre categorias.
+
+## 13.5. Gráficos
+
+Utilizar Recharts.
+
+Gráficos previstos:
+
+1. Evolução diária.
+2. Consistência semanal.
+3. Desempenho por hábito.
+4. Desempenho por categoria.
+5. Evolução da pontuação.
+
+Os gráficos deverão priorizar leitura rápida.
+
+Não utilizar visualizações complexas sem necessidade funcional.
+
+---
+
+# 14. MODELO DE DADOS — CLOUDFLARE D1
+
+O banco será implementado em SQLite por meio do Cloudflare D1.
+
+Todas as tabelas deverão utilizar identificadores consistentes e relacionamentos explícitos.
+
+## 14.1. users
+
+Dados básicos dos usuários.
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| id | INTEGER | Identificador interno |
+| telegram_id | TEXT | Identificador Telegram único |
+| first_name | TEXT | Primeiro nome |
+| username | TEXT | Username Telegram |
+| timezone | TEXT | Fuso horário |
+| onboarding_completed | INTEGER | Onboarding concluído |
+| created_at | TEXT | Criação |
+| updated_at | TEXT | Atualização |
+
+O fuso inicial será `America/Sao_Paulo`.
+
+## 14.2. categories
+
+Categorias dos hábitos.
+
+| Campo | Tipo |
+|---|---|
+| id | INTEGER |
+| name | TEXT |
+| icon | TEXT |
+| description | TEXT |
+| active | INTEGER |
+
+## 14.3. habits
+
+Hábitos cadastrados.
+
+| Campo | Tipo |
+|---|---|
+| id | INTEGER |
+| user_id | INTEGER |
+| category_id | INTEGER |
+| name | TEXT |
+| description | TEXT |
+| icon | TEXT |
+| frequency_type | TEXT |
+| weekly_target | INTEGER |
+| active | INTEGER |
+| start_date | TEXT |
+| end_date | TEXT |
+| created_at | TEXT |
+| updated_at | TEXT |
+
+Valores de `frequency_type`:
+
+- DAILY
+- WEEKDAYS
+- WEEKLY_TARGET
+
+## 14.4. habit_schedule
+
+Dias da semana de cada hábito.
+
+| Campo | Tipo |
+|---|---|
+| id | INTEGER |
+| habit_id | INTEGER |
+| weekday | INTEGER |
+
+Padrão de dias:
+
+- 1 = segunda-feira.
+- 2 = terça-feira.
+- 3 = quarta-feira.
+- 4 = quinta-feira.
+- 5 = sexta-feira.
+- 6 = sábado.
+- 7 = domingo.
+
+## 14.5. habit_logs
+
+Registros de execução.
+
+| Campo | Tipo |
+|---|---|
+| id | INTEGER |
+| habit_id | INTEGER |
+| user_id | INTEGER |
+| log_date | TEXT |
+| status | TEXT |
+| source | TEXT |
+| created_at | TEXT |
+| updated_at | TEXT |
+
+Valores de `status`:
+
+- DONE
+- NOT_DONE
+
+Valores de `source`:
+
+- USER
+- SYSTEM
+
+Deverá existir uma restrição única para `habit_id + log_date`.
+
+A ausência de registro representará o estado pendente ou encerrado sem registro, conforme a data.
+
+## 14.6. points_history
+
+Histórico de pontuação.
+
+| Campo | Tipo |
+|---|---|
+| id | INTEGER |
+| user_id | INTEGER |
+| event_type | TEXT |
+| reference_id | TEXT |
+| points | INTEGER |
+| description | TEXT |
+| created_at | TEXT |
+
+Deverá existir restrição de unicidade adequada para impedir concessões duplicadas.
+
+## 14.7. achievements
+
+Catálogo de conquistas.
+
+| Campo | Tipo |
+|---|---|
+| id | INTEGER |
+| code | TEXT |
+| name | TEXT |
+| description | TEXT |
+| icon | TEXT |
+| criteria | TEXT |
+| active | INTEGER |
+
+O campo `criteria` poderá armazenar a configuração do critério em JSON.
+
+## 14.8. user_achievements
+
+Conquistas desbloqueadas.
+
+| Campo | Tipo |
+|---|---|
+| id | INTEGER |
+| user_id | INTEGER |
+| achievement_id | INTEGER |
+| unlocked_at | TEXT |
+
+Restrição única:
+
+`user_id + achievement_id`
+
+## 14.9. notification_settings
+
+Configurações de notificação.
+
+| Campo | Tipo |
+|---|---|
+| id | INTEGER |
+| user_id | INTEGER |
+| primary_enabled | INTEGER |
+| primary_time | TEXT |
+| secondary_enabled | INTEGER |
+| secondary_time | TEXT |
+| created_at | TEXT |
+| updated_at | TEXT |
+
+## 14.10. notification_history
+
+Histórico de notificações.
+
+| Campo | Tipo |
+|---|---|
+| id | INTEGER |
+| user_id | INTEGER |
+| notification_type | TEXT |
+| notification_date | TEXT |
+| status | TEXT |
+| sent_at | TEXT |
+| error_message | TEXT |
+
+Deverá existir restrição única para impedir o envio duplicado do mesmo tipo de notificação na mesma data.
+
+## 14.11. goals
+
+Metas do usuário.
+
+| Campo | Tipo |
+|---|---|
+| id | INTEGER |
+| user_id | INTEGER |
+| habit_id | INTEGER |
+| title | TEXT |
+| goal_type | TEXT |
+| target_value | INTEGER |
+| period_start | TEXT |
+| period_end | TEXT |
+| active | INTEGER |
+| created_at | TEXT |
+
+Valores de `goal_type`:
+
+- HABIT
+- WEEKLY
+- MONTHLY
+
+## 14.12. user_settings
+
+Configurações complementares.
+
+| Campo | Tipo |
+|---|---|
+| id | INTEGER |
+| user_id | INTEGER |
+| preferences | TEXT |
+| created_at | TEXT |
+| updated_at | TEXT |
+
+O campo `preferences` poderá armazenar configurações de interface em JSON.
+
+## 14.13. Índices e integridade
+
+Criar índices para:
+
+- `users.telegram_id`
+- `habits.user_id`
+- `habit_logs.user_id + log_date`
+- `habit_logs.habit_id + log_date`
+- `points_history.user_id`
+- `user_achievements.user_id`
+- `notification_history.user_id + notification_date`
+- `goals.user_id`
+
+Ativar e utilizar as restrições de integridade referencial disponíveis no D1.
+
+Operações que envolvam registro e pontuação deverão utilizar transações ou mecanismos equivalentes de consistência.
+
+---
+
+# 15. API — CONTRATOS INICIAIS
+
+Todas as rotas deverão exigir autenticação válida, exceto endpoints técnicos estritamente necessários.
+
+Prefixo:
+
+`/api/v1`
+
+## 15.1. Usuário
+
+| Método | Rota | Finalidade |
+|---|---|---|
+| GET | /me | Consultar usuário |
+| PATCH | /me | Atualizar dados permitidos |
+
+## 15.2. Hábitos
+
+| Método | Rota | Finalidade |
+|---|---|---|
+| GET | /habits | Listar hábitos |
+| POST | /habits | Criar hábito |
+| GET | /habits/:id | Consultar hábito |
+| PATCH | /habits/:id | Atualizar hábito |
+| DELETE | /habits/:id | Arquivar hábito |
+| GET | /habit-library | Consultar biblioteca |
+
+## 15.3. Registros
+
+| Método | Rota | Finalidade |
+|---|---|---|
+| GET | /logs | Consultar registros |
+| PUT | /habits/:id/logs/:date | Registrar ou atualizar execução |
+| GET | /calendar | Consultar calendário |
+| GET | /daily-summary | Consultar resumo diário |
+
+## 15.4. Notificações
+
+| Método | Rota | Finalidade |
+|---|---|---|
+| GET | /notifications/settings | Consultar configurações |
+| PUT | /notifications/settings | Atualizar configurações |
+
+## 15.5. Gamificação
+
+| Método | Rota | Finalidade |
+|---|---|---|
+| GET | /gamification/summary | Consultar nível e pontos |
+| GET | /gamification/history | Consultar histórico de pontos |
+| GET | /achievements | Consultar conquistas |
+
+## 15.6. Metas
+
+| Método | Rota | Finalidade |
+|---|---|---|
+| GET | /goals | Listar metas |
+| POST | /goals | Criar meta |
+| PATCH | /goals/:id | Atualizar meta |
+| DELETE | /goals/:id | Encerrar ou arquivar meta |
+
+## 15.7. Indicadores
+
+| Método | Rota | Finalidade |
+|---|---|---|
+| GET | /analytics/overview | Indicadores gerais |
+| GET | /analytics/daily | Evolução diária |
+| GET | /analytics/habits | Indicadores por hábito |
+| GET | /analytics/categories | Indicadores por categoria |
+| GET | /analytics/weekly | Indicadores semanais |
+| GET | /analytics/monthly | Indicadores mensais |
+
+As respostas deverão utilizar JSON padronizado.
+
+Exemplo:
+
+```json
+{
+  "success": true,
+  "data": {},
+  "error": null
+}
+```
+
+Em caso de erro:
+
+```json
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Dados inválidos."
+  }
+}
+```
+
+---
+
+# 16. ROTINAS AUTOMÁTICAS
+
+O sistema deverá implementar rotinas independentes.
+
+## 16.1. Processamento de notificações
+
+Executado periodicamente pelo Cron Trigger.
+
+Responsabilidades:
+
+- Identificar usuários com notificações programadas.
+- Verificar horários.
+- Consultar hábitos previstos.
+- Enviar notificações.
+- Registrar resultados.
+- Evitar duplicidade.
+
+## 16.2. Encerramento diário
+
+Responsabilidades:
+
+- Identificar datas encerradas.
+- Calcular a situação dos hábitos.
+- Atualizar indicadores.
+- Avaliar bônus diários.
+- Avaliar sequências.
+- Desbloquear conquistas.
+
+## 16.3. Reconciliação
+
+O sistema deverá possuir uma rotina de reconciliação para corrigir inconsistências causadas por falhas de execução.
+
+Ela deverá verificar:
+
+- Pontos não processados.
+- Eventos duplicados.
+- Conquistas pendentes.
+- Dias não encerrados.
+- Notificações com processamento incompleto.
+
+As rotinas deverão ser idempotentes.
+
+Executar uma mesma rotina mais de uma vez não poderá duplicar resultados.
+
+---
+
+# 17. INTERFACE E DESIGN SYSTEM
+
+## 17.1. Direção visual
+
+Minimalista, funcional e discreta.
+
+A interface deverá transmitir organização e clareza.
+
+Evitar:
+
+- Excesso de cores.
+- Animações desnecessárias.
+- Elementos com aparência infantil.
+- Excesso de medalhas na tela principal.
+- Gráficos decorativos sem função.
+
+## 17.2. Tela Hoje
+
+Elementos:
+
+1. Saudação.
+2. Data selecionada.
+3. Calendário horizontal de sete dias.
+4. Progresso diário.
+5. Lista de hábitos.
+6. Pontuação ou nível em posição discreta.
+7. Navegação inferior.
+
+Card de hábito:
+
+- Ícone.
+- Nome.
+- Categoria opcional.
+- Estado atual.
+- Botões de realização.
+
+## 17.3. Tela Calendário
+
+Elementos:
+
+- Calendário mensal.
+- Identificação visual dos dias.
+- Progresso por dia.
+- Seleção de uma data.
+- Resumo do dia selecionado.
+
+## 17.4. Tela Evolução
+
+Elementos:
+
+- Consistência geral.
+- Evolução semanal.
+- Evolução mensal.
+- Desempenho por hábito.
+- Desempenho por categoria.
+- Pontuação acumulada.
+
+## 17.5. Tela Perfil
+
+Elementos:
+
+- Nível atual.
+- Pontuação acumulada.
+- Conquistas.
+- Recordes.
+- Metas.
+- Configurações de notificação.
+
+## 17.6. Responsividade
+
+A interface deverá ser projetada prioritariamente para dispositivos móveis.
+
+Considerar as limitações de espaço do Telegram Mini App.
+
+Todos os componentes deverão funcionar em diferentes dimensões de tela.
+
+---
+
+# 18. REQUISITOS NÃO FUNCIONAIS
+
+## Desempenho
+
+- Carregamento rápido da tela principal.
+- Consultas com filtros por usuário e período.
+- Paginação quando necessária.
+- Evitar consultas repetidas desnecessárias.
+- Não carregar todo o histórico para montar a tela inicial.
+
+## Disponibilidade
+
+- Tratamento de falhas da API.
+- Tratamento de falhas de notificações.
+- Recuperação de rotinas interrompidas.
+- Persistência dos registros no D1.
+
+## Manutenibilidade
+
+- Separação entre interface, API e regras de negócio.
+- Componentes reutilizáveis.
+- Tipagem TypeScript.
+- Migrations versionadas.
+- Documentação das rotas.
+- Testes automatizados.
+
+## Privacidade
+
+- Dados isolados por usuário.
+- Não disponibilizar informações pessoais publicamente.
+- Não armazenar dados desnecessários.
+- Prever exclusão de conta e dados pessoais conforme os requisitos legais aplicáveis.
+
+## Observabilidade
+
+- Logs estruturados.
+- Identificação de erros.
+- Registro de falhas de notificação.
+- Monitoramento das rotinas automáticas.
+
+---
+
+# 19. ESTRUTURA DO REPOSITÓRIO
+
+Estrutura inicial recomendada:
+
+```text
+habit-app/
+│
+├── src/
+│   ├── components/
+│   ├── pages/
+│   ├── layouts/
+│   ├── hooks/
+│   ├── services/
+│   ├── types/
+│   ├── utils/
+│   └── styles/
+│
+├── worker/
+│   ├── routes/
+│   ├── middleware/
+│   ├── services/
+│   ├── jobs/
+│   ├── telegram/
+│   └── utils/
+│
+├── database/
+│   ├── migrations/
+│   └── seeds/
+│
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   └── e2e/
+│
+├── public/
+│
+├── docs/
+│   ├── PRD.md
+│   ├── ARCHITECTURE.md
+│   ├── DATABASE.md
+│   ├── API.md
+│   └── DEVELOPMENT.md
+│
+├── wrangler.toml
+├── package.json
+├── tsconfig.json
+└── README.md
+```
+
+A estrutura poderá ser ajustada durante a implementação, desde que preserve a separação de responsabilidades.
+
+---
+
+# 20. PLANO DE DESENVOLVIMENTO
+
+O desenvolvimento será dividido em fases.
+
+Cada fase deverá ser concluída e testada antes do início da seguinte.
+
+## FASE 1 — Fundação
+
+Implementar:
+
+- Repositório GitHub.
+- Projeto React + TypeScript.
+- Configuração Tailwind.
+- Cloudflare Workers.
+- Cloudflare D1.
+- Configuração de ambiente.
+- Estrutura inicial da API.
+- Bot do Telegram.
+- Autenticação Telegram.
+
+**Critérios de conclusão:**
+
+- Mini App abre pelo Telegram.
+- Backend valida a identidade.
+- Usuário é identificado corretamente.
+- Dados de um usuário não são acessíveis por outro.
+
+## FASE 2 — Interface e navegação
+
+Implementar:
+
+- Design system.
+- Tela principal.
+- Navegação.
+- Calendário horizontal.
+- Componentes de hábitos.
+- Layout responsivo.
+
+**Critérios de conclusão:**
+
+- Navegação funcional.
+- Interface adaptada ao Telegram.
+- Componentes consistentes.
+- Estados visuais implementados.
+
+## FASE 3 — Gestão de hábitos
+
+Implementar:
+
+- Cadastro manual.
+- Biblioteca de hábitos.
+- Categorias.
+- Frequências.
+- Edição.
+- Arquivamento.
+
+**Critérios de conclusão:**
+
+- Criar, editar e arquivar hábitos.
+- Configurar frequência.
+- Exibir hábitos conforme o calendário.
+- Preservar histórico após arquivamento.
+
+## FASE 4 — Registros e calendário
+
+Implementar:
+
+- Registro de realização.
+- Registro de não realização.
+- Histórico.
+- Edição retroativa.
+- Encerramento diário.
+- Indicadores do calendário.
+
+**Critérios de conclusão:**
+
+- Registros persistidos no D1.
+- Limite retroativo respeitado.
+- Ausência de registro preservada.
+- Progresso diário calculado corretamente.
+- Alterações refletidas imediatamente.
+
+## FASE 5 — Notificações
+
+Implementar:
+
+- Configuração de horários.
+- Lembrete principal.
+- Lembrete secundário.
+- Cron Triggers.
+- Histórico de envios.
+- Tratamento de falhas.
+
+**Critérios de conclusão:**
+
+- Horários respeitados.
+- Segundo lembrete condicionado a pendências.
+- Ausência de duplicidade.
+- Falhas registradas.
+
+## FASE 6 — Gamificação
+
+Implementar:
+
+- Pontuação.
+- Ledger de pontos.
+- Níveis.
+- Sequências.
+- Recordes.
+- Conquistas.
+- Medalhas.
+
+**Critérios de conclusão:**
+
+- Pontos concedidos corretamente.
+- Nenhum evento duplicado.
+- Pontuação não reduzida por falhas.
+- Sequências calculadas corretamente.
+- Conquistas desbloqueadas conforme os critérios.
+
+## FASE 7 — Metas e indicadores
+
+Implementar:
+
+- Metas individuais.
+- Metas semanais.
+- Metas mensais.
+- Indicadores gerais.
+- Gráficos.
+- Desempenho por hábito.
+- Desempenho por categoria.
+
+**Critérios de conclusão:**
+
+- Metas atualizadas automaticamente.
+- Indicadores coerentes com os registros.
+- Gráficos corretos.
+- Consultas limitadas ao período solicitado.
+
+## FASE 8 — Homologação e publicação
+
+Implementar:
+
+- Testes funcionais.
+- Testes de integração.
+- Testes de segurança.
+- Testes multiusuário.
+- Testes de notificações.
+- Testes de recuperação.
+- Publicação de produção.
+
+**Critérios de conclusão:**
+
+- Fluxos principais aprovados.
+- Autenticação validada.
+- Isolamento de usuários aprovado.
+- Rotinas automáticas funcionando.
+- Dados persistidos corretamente.
+- Aplicativo publicado e acessível pelo Telegram.
+
+---
+
+# 21. ESTRATÉGIA DE TESTES
+
+Os testes deverão contemplar os seguintes cenários.
+
+## Usuários
+
+- Primeiro acesso.
+- Acesso recorrente.
+- Usuários diferentes.
+- Tentativa de acesso a dados de terceiros.
+- Autenticação inválida.
+
+## Hábitos
+
+- Cadastro.
+- Edição.
+- Arquivamento.
+- Frequência diária.
+- Frequência por dias.
+- Frequência semanal.
+
+## Registros
+
+- Realizado.
+- Não realizado.
+- Pendente.
+- Encerrado sem registro.
+- Alteração de registro.
+- Tentativa de edição fora do prazo.
+- Duplicidade de registro.
+
+## Gamificação
+
+- Pontuação por realização.
+- Bônus diário.
+- Bônus semanal.
+- Bônus mensal.
+- Sequência interrompida.
+- Retomada.
+- Conquista desbloqueada.
+- Reprocessamento sem duplicidade.
+
+## Notificações
+
+- Horário principal.
+- Horário secundário.
+- Usuário sem pendências.
+- Usuário com pendências.
+- Notificação desativada.
+- Falha de envio.
+- Reexecução do Cron.
+
+## Indicadores
+
+- Dia completo.
+- Dia incompleto.
+- Dia sem registros.
+- Semana.
+- Mês.
+- Histórico completo.
+- Alteração retroativa.
+
+---
+
+# 22. CRITÉRIOS DE ACEITAÇÃO DO MVP
+
+O produto somente será considerado concluído quando:
+
+1. O usuário conseguir acessar pelo Telegram.
+2. A autenticação for validada no backend.
+3. O usuário conseguir cadastrar hábitos.
+4. O usuário conseguir selecionar hábitos da biblioteca.
+5. As frequências forem respeitadas.
+6. O usuário conseguir registrar realização e não realização.
+7. O sistema diferenciar ausência de registro de não realização.
+8. O usuário conseguir consultar o calendário.
+9. O histórico respeitar o limite de edição.
+10. As notificações forem enviadas corretamente.
+11. O sistema calcular pontos e níveis.
+12. As conquistas forem desbloqueadas corretamente.
+13. As sequências forem calculadas corretamente.
+14. O usuário conseguir cadastrar metas.
+15. Os indicadores e gráficos apresentarem dados consistentes.
+16. Os dados estiverem isolados por usuário.
+17. As rotinas automáticas forem idempotentes.
+18. O aplicativo estiver publicado e funcional.
+
+---
+
+# 23. DECISÕES DEFINITIVAS DO MVP
+
+Para evitar ambiguidades durante a execução, ficam estabelecidas as seguintes definições:
+
+| Tema | Definição |
+|---|---|
+| Nome | Provisório, a definir |
+| Público | Aplicativo público multiusuário |
+| Acesso | Exclusivamente Telegram |
+| Interface | Minimalista e funcional |
+| Cadastro | Manual e biblioteca |
+| Frequência | Diária, dias específicos e quantidade semanal |
+| Registro | Realizado ou não realizado |
+| Histórico | Edição dos últimos 7 dias, incluindo hoje |
+| Encerramento | 23h59 de São Paulo |
+| Pendências | Encerradas sem registro |
+| Notificação principal | 08h00 por padrão |
+| Segundo lembrete | 20h00 por padrão, configurável e desativável |
+| Fuso horário | America/Sao_Paulo |
+| Gamificação | Pontos, níveis, conquistas e medalhas |
+| Pontuação | Nunca retirar pontos acumulados |
+| Sequências | Histórico de recordes preservado |
+| Indicadores | Gerais, por hábito e categoria |
+| Períodos | Semanal, mensal e histórico |
+| Metas | Individuais, semanais e mensais |
+| Backend | Cloudflare Workers |
+| Banco | Cloudflare D1 |
+| Agendamento | Cloudflare Cron Triggers |
+| Frontend | React + TypeScript |
+| Gráficos | Recharts |
+| Desenvolvimento | Antigravity + Terminal |
+| Versionamento | GitHub |
+| Administração | Dentro do Mini App |
+| Escopo | MVP completo |
+
+---
+
+# 24. ORIENTAÇÕES PARA O DESENVOLVIMENTO COM ANTIGRAVITY
+
+O Antigravity deverá atuar como ambiente de desenvolvimento assistido, não como autoridade para alterar decisões do produto.
+
+Regras de execução:
+
+1. Consultar este documento antes de implementar qualquer funcionalidade.
+2. Não modificar regras de negócio sem justificativa técnica.
+3. Não introduzir tecnologias adicionais sem necessidade.
+4. Não utilizar Supabase ou Firebase.
+5. Não implementar funcionalidades fora do escopo.
+6. Criar migrations versionadas para alterações no banco.
+7. Implementar testes para regras críticas.
+8. Não considerar uma tarefa concluída apenas porque o código foi gerado.
+9. Executar testes e verificar o comportamento real.
+10. Atualizar a documentação quando houver mudança aprovada.
+
+Cada fase deverá gerar:
+
+- Código funcional.
+- Testes.
+- Documentação técnica pertinente.
+- Registro das decisões relevantes.
+- Commit no GitHub.
+
+O desenvolvimento deverá ocorrer em etapas pequenas e verificáveis.
+
+---
+
+# 25. DEFINIÇÃO DE CONCLUSÃO
+
+Este documento representa a especificação funcional e técnica de referência para a construção do aplicativo.
+
+As decisões de produto estão consolidadas.
+
+As definições técnicas necessárias ao MVP estão estabelecidas.
+
+O nome comercial poderá ser escolhido posteriormente, sem alterar a arquitetura.
+
+O próximo trabalho deverá ser a preparação do repositório e dos documentos técnicos de implementação, seguida da Fase 1 — Fundação.
+
+**Não iniciar a implementação de todos os módulos simultaneamente.**
+
+A ordem de desenvolvimento definida neste documento deverá ser respeitada.
+
+**Status final: PRD 1.0 consolidado e pronto para orientar o desenvolvimento.**
