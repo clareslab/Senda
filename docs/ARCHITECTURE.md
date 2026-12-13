@@ -48,7 +48,12 @@ O frontend troca o `Telegram.WebApp.initData` por uma sessão própria em
 
 O Worker:
 1. Extrai o `initData` bruto sem registrá-lo.
-2. Valida a assinatura HMAC conforme o protocolo oficial Telegram Web Apps.
+2. Valida a assinatura HMAC conforme o protocolo oficial Telegram Web Apps:
+   `secret_key = HMAC-SHA256(chave: "WebAppData", dados: token do bot)` e
+   `hash = HMAC-SHA256(chave: secret_key, dados: data-check-string)`, onde o
+   *data-check-string* contém todos os campos recebidos, exceto `hash`,
+   ordenados alfabeticamente e separados por `\n`. Inverter chave e dados
+   produz hashes inválidos e rejeição com `INVALID_AUTH_DATA`.
 3. Rejeita `auth_date` com mais de 3600 segundos.
 4. Extrai o objeto `user` somente após a validação.
 5. Resolve ou cria o usuário no banco.
