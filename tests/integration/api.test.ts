@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import worker from "../../worker/index";
 import {
@@ -24,6 +24,55 @@ describe("API", () => {
       data: { status: "healthy" },
       error: null,
     });
+  });
+
+  it("separa liveness de readiness", async () => {
+    const failingDatabase = {
+      prepare: () => ({
+        first: async () => {
+          throw new Error("database unavailable");
+        },
+      }),
+    } as unknown as D1Database;
+    const invalidEnv = createTestEnv({
+      DB: failingDatabase,
+      TELEGRAM_BOT_TOKEN: "",
+    });
+
+    const liveResponse = await worker.fetch(
+      apiRequest("/api/v1/live"),
+      invalidEnv,
+    );
+    const healthResponse = await worker.fetch(
+      apiRequest("/api/v1/health"),
+      invalidEnv,
+    );
+
+    expect(liveResponse.status).toBe(200);
+    await expect(liveResponse.json()).resolves.toMatchObject({
+      data: { status: "alive" },
+    });
+    expect(healthResponse.status).toBe(503);
+    await expect(healthResponse.json()).resolves.toMatchObject({
+      success: false,
+      error: { code: "SERVICE_UNAVAILABLE" },
+    });
+  });
+
+  it("devolve o mesmo request ID na resposta e no log", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const response = await worker.fetch(
+      apiRequest("/api/v1/health"),
+      testEnv,
+    );
+    const requestId = response.headers.get("X-Request-Id");
+    const logEntry = logSpy.mock.calls
+      .map((call) => JSON.parse(String(call[0])) as { requestId?: string })
+      .find((entry) => entry.requestId === requestId);
+
+    expect(requestId).toBeTruthy();
+    expect(logEntry).toBeDefined();
+    logSpy.mockRestore();
   });
 
   it("rejeita requisição sem autenticação em /me", async () => {

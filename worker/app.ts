@@ -6,12 +6,13 @@ import { logError, logEvent, type LogContext } from "./lib/logger";
 import { jsonError } from "./lib/responses";
 import { applyCorsHeaders, isOriginAllowed } from "./middleware/cors";
 import { handleCreateSession, handleRevokeSession } from "./routes/auth";
-import { handleHealth } from "./routes/health";
+import { handleHealth, handleLiveness } from "./routes/health";
 import { handleMe } from "./routes/me";
 import { handleTelegramWebhook } from "./routes/telegramWebhook";
 
 interface AppVariables {
   requestId: string;
+  startedAt: number;
   logContext: LogContext;
 }
 
@@ -46,12 +47,15 @@ function withResponseMetadata(
 
 app.use("*", async (context, next) => {
   const requestId = crypto.randomUUID();
+  const startedAt = Date.now();
   const logContext: LogContext = {
     requestId,
     route: context.req.path,
+    method: context.req.method,
   };
 
   context.set("requestId", requestId);
+  context.set("startedAt", startedAt);
   context.set("logContext", logContext);
 
   if (!isOriginAllowed(context.req.raw, context.env)) {
@@ -68,7 +72,10 @@ app.use("*", async (context, next) => {
   );
 
   context.res = response;
-  logEvent(logContext, "request_completed", { status: response.status });
+  logEvent(logContext, "request_completed", {
+    status: response.status,
+    durationMs: Date.now() - startedAt,
+  });
 });
 
 app.onError((error, context) => {
@@ -76,12 +83,15 @@ app.onError((error, context) => {
   const logContext = context.get("logContext") ?? {
     requestId,
     route: context.req.path,
+    method: context.req.method,
   };
+  const startedAt = context.get("startedAt") ?? Date.now();
 
   if (error instanceof ApiError) {
     logEvent(logContext, "request_rejected", {
       status: error.status,
       errorCode: error.code,
+      durationMs: Date.now() - startedAt,
     });
 
     const response = jsonError(error.code, error.message, error.status);
@@ -93,7 +103,10 @@ app.onError((error, context) => {
     );
   }
 
-  logError(logContext, "request_failed", "INTERNAL_ERROR");
+  logError(logContext, "request_failed", "INTERNAL_ERROR", {
+    errorName: error instanceof Error ? error.name : "UnknownError",
+    durationMs: Date.now() - startedAt,
+  });
 
   const response = jsonError("INTERNAL_ERROR", "Erro interno.", 500);
   return withResponseMetadata(response, context.req.raw, context.env, requestId);
@@ -104,12 +117,15 @@ app.notFound((context) => {
   const logContext = context.get("logContext") ?? {
     requestId,
     route: context.req.path,
+    method: context.req.method,
   };
+  const startedAt = context.get("startedAt") ?? Date.now();
   const response = jsonError("NOT_FOUND", "Recurso não encontrado.", 404);
 
   logEvent(logContext, "request_rejected", {
     status: 404,
     errorCode: "NOT_FOUND",
+    durationMs: Date.now() - startedAt,
   });
 
   return withResponseMetadata(
@@ -122,7 +138,9 @@ app.notFound((context) => {
 
 app.options("*", (context) => context.body(null, 204));
 
-app.get("/api/v1/health", () => handleHealth());
+app.get("/api/v1/health", (context) => handleHealth(context.env));
+
+app.get("/api/v1/live", () => handleLiveness());
 
 app.post("/api/v1/auth/session", (context) =>
   handleCreateSession(context.req.raw, context.env),
