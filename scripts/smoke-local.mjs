@@ -132,6 +132,24 @@ export async function runSmokeChecks({ baseUrl, initData }) {
       headers: { Authorization: `Bearer ${token}` },
     });
 
+    await check("PATCH /api/v1/me", 200, "/api/v1/me", {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ onboardingCompleted: true }),
+    });
+
+    await check("PATCH /api/v1/me (payload inválido)", 400, "/api/v1/me", {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ onboardingCompleted: "sim" }),
+    });
+
     await check(
       "DELETE /api/v1/auth/session",
       200,
