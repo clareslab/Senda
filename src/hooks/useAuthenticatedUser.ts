@@ -13,18 +13,21 @@ const TELEGRAM_REQUIRED_MESSAGE =
   "Abra o Habit App dentro do Telegram para validar sua sessão.";
 
 export function useAuthenticatedUser(): AuthState {
-  const [state, setState] = useState<AuthState>({ status: "loading" });
+  const initData = getInitData();
+  const [state, setState] = useState<AuthState>(() =>
+    initData
+      ? { status: "loading" }
+      : {
+          status: "error",
+          code: "TELEGRAM_CONTEXT_MISSING",
+          message: TELEGRAM_REQUIRED_MESSAGE,
+        },
+  );
 
   useEffect(() => {
     const controller = new AbortController();
-    const initData = getInitData();
 
     if (!initData) {
-      setState({
-        status: "error",
-        code: "TELEGRAM_CONTEXT_MISSING",
-        message: TELEGRAM_REQUIRED_MESSAGE,
-      });
       return () => controller.abort();
     }
 
@@ -51,7 +54,7 @@ export function useAuthenticatedUser(): AuthState {
       });
 
     return () => controller.abort();
-  }, []);
+  }, [initData]);
 
   return state;
 }

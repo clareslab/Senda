@@ -68,15 +68,18 @@ async function requestData(
     ...(signal ? { signal } : {}),
   });
 
-  let payload: ApiResponse<unknown> | null = null;
+  let payload: ApiResponse<unknown>;
 
   try {
     payload = (await response.json()) as ApiResponse<unknown>;
   } catch {
-    payload = null;
+    throw new ApiRequestError(
+      response.ok ? "INVALID_RESPONSE" : "REQUEST_FAILED",
+      "Não foi possível identificar o usuário.",
+    );
   }
 
-  if (!payload || typeof payload.success !== "boolean") {
+  if (typeof payload.success !== "boolean") {
     throw new ApiRequestError(
       response.ok ? "INVALID_RESPONSE" : "REQUEST_FAILED",
       "Não foi possível identificar o usuário.",

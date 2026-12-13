@@ -1,4 +1,5 @@
 import type { Env } from "../env";
+import { assertValidEnvironment } from "../config";
 import { ApiError } from "../lib/errors";
 import { jsonSuccess } from "../lib/responses";
 import {
@@ -20,6 +21,7 @@ export async function handleTelegramWebhook(
   request: Request,
   env: Env,
 ): Promise<Response> {
+  assertValidEnvironment(env);
   await assertValidWebhookSecret(request, env);
   const rawBody = await readTelegramUpdateBody(request);
   const update = parseTelegramUpdate(rawBody);

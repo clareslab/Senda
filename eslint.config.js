@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import reactHooks from "eslint-plugin-react-hooks";
+import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
@@ -26,6 +27,18 @@ export default tseslint.config(
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
       "no-console": "off",
+    },
+  },
+  {
+    files: ["worker/**/*.ts"],
+    languageOptions: {
+      globals: globals.worker,
+    },
+  },
+  {
+    files: ["scripts/**/*.mjs", "tests/node/**/*.mjs"],
+    languageOptions: {
+      globals: globals.node,
     },
   },
   {

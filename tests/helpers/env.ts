@@ -12,6 +12,7 @@ export function createTestEnv(overrides: Partial<Env> = {}): Env {
 
   return {
     ...baseEnv,
+    APP_ENV: "development",
     TELEGRAM_BOT_TOKEN: TEST_BOT_TOKEN,
     TELEGRAM_BOT_USERNAME: "test_bot",
     APP_BASE_URL: TEST_APP_BASE_URL,

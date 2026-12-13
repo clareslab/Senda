@@ -1,4 +1,5 @@
 import type { Env } from "../env";
+import { assertValidEnvironment } from "../config";
 import { extractBearerToken } from "../lib/auth";
 import { ApiError } from "../lib/errors";
 import { jsonSuccess } from "../lib/responses";
@@ -27,6 +28,7 @@ export async function handleCreateSession(
   request: Request,
   env: Env,
 ): Promise<Response> {
+  assertValidEnvironment(env);
   const initData = getInitData(request);
   const telegramUser = await validateTelegramInitData(initData, {
     botToken: env.TELEGRAM_BOT_TOKEN,

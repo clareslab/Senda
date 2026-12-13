@@ -1,4 +1,5 @@
 import type { Env } from "../env";
+import { assertValidEnvironment } from "../config";
 import { extractBearerToken } from "../lib/auth";
 import { ApiError } from "../lib/errors";
 import { findValidSession } from "../services/sessions";
@@ -13,6 +14,7 @@ export async function requireSessionIdentity(
   request: Request,
   env: Env,
 ): Promise<AuthenticatedIdentity> {
+  assertValidEnvironment(env);
   const token = extractBearerToken(request);
   const session = await findValidSession(env.DB, token);
 

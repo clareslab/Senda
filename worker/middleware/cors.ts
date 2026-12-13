@@ -9,7 +9,11 @@ export function getAllowedOrigins(env: Env): string[] {
   const origins = new Set(configured);
 
   if (env.APP_BASE_URL) {
-    origins.add(env.APP_BASE_URL.trim());
+    try {
+      origins.add(new URL(env.APP_BASE_URL).origin);
+    } catch {
+      return Array.from(origins);
+    }
   }
 
   return Array.from(origins);

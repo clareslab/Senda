@@ -86,6 +86,27 @@ describe("API", () => {
     });
   });
 
+  it("recusa uma configuração de ambiente com placeholder", async () => {
+    const initData = await buildInitData({
+      user: { id: 43, first_name: "Ana" },
+      botToken: TEST_BOT_TOKEN,
+    });
+    const invalidEnv = createTestEnv({
+      APP_BASE_URL: "https://replace-with-mini-app.example",
+    });
+
+    const response = await worker.fetch(
+      apiRequest("/api/v1/auth/session", { method: "POST", initData }),
+      invalidEnv,
+    );
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toMatchObject({
+      success: false,
+      error: { code: "ENVIRONMENT_INVALID" },
+    });
+  });
+
   it("troca initData por uma sessão válida de 30 minutos", async () => {
     const initData = await buildInitData({
       user: { id: 42, first_name: "Ana", username: "ana" },
