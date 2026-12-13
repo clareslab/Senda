@@ -39,6 +39,21 @@ Somente o hash SHA-256 do token opaco é persistido. O token bruto e o `initData
 nunca são armazenados. Sessões expiram após 30 minutos e podem ser revogadas
 mantendo o hash e preenchendo `revoked_at`.
 
+### telegram_updates
+- `update_id INTEGER PRIMARY KEY`
+- `status TEXT NOT NULL` com `PROCESSING`, `COMPLETED` ou `FAILED`
+- `attempts INTEGER NOT NULL`
+- `processing_token TEXT`
+- `processing_started_at TEXT`
+- `completed_at TEXT`
+- `last_error_code TEXT`
+- `created_at TEXT NOT NULL`
+- `updated_at TEXT NOT NULL`
+
+O payload do Telegram não é persistido. O registro controla a reivindicação
+atômica do `update_id`, evita processamentos concorrentes e permite recuperar
+atualizações com estado `FAILED`.
+
 ### categories
 - `id INTEGER PRIMARY KEY`
 - `code TEXT NOT NULL UNIQUE`
@@ -159,6 +174,8 @@ Não armazenar débitos para penalizar falhas. Correções não removem eventos 
 ## Índices
 
 Criar índices em:
+- `telegram_updates(status)`
+- `telegram_updates(processing_started_at)`
 - `auth_sessions(user_id)`
 - `auth_sessions(expires_at)`
 - `habits(user_id, active)`

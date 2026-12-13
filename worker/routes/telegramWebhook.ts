@@ -1,44 +1,65 @@
-import type { TelegramUpdate } from "../../shared/types/telegram";
 import type { Env } from "../env";
 import { ApiError } from "../lib/errors";
 import { jsonSuccess } from "../lib/responses";
+import {
+  claimTelegramUpdate,
+  completeTelegramUpdate,
+  failTelegramUpdate,
+} from "../services/telegramUpdates";
 import {
   assertValidWebhookSecret,
   isStartCommand,
   sendWelcomeMessage,
 } from "../telegram/bot";
-
-const MAX_UPDATE_BYTES = 100_000;
+import {
+  parseTelegramUpdate,
+  readTelegramUpdateBody,
+} from "../telegram/webhook";
 
 export async function handleTelegramWebhook(
   request: Request,
   env: Env,
 ): Promise<Response> {
   await assertValidWebhookSecret(request, env);
+  const rawBody = await readTelegramUpdateBody(request);
+  const update = parseTelegramUpdate(rawBody);
+  const claim = await claimTelegramUpdate(env.DB, update.update_id);
 
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-
-  if (Number.isFinite(contentLength) && contentLength > MAX_UPDATE_BYTES) {
-    throw new ApiError(413, "PAYLOAD_TOO_LARGE", "Atualização do Telegram muito grande.");
+  if (claim.kind === "completed") {
+    return jsonSuccess({ handled: true, duplicate: true });
   }
 
-  let update: TelegramUpdate;
+  if (claim.kind === "processing") {
+    throw new ApiError(
+      409,
+      "UPDATE_IN_PROGRESS",
+      "A atualização do Telegram já está em processamento.",
+    );
+  }
 
   try {
-    update = (await request.json()) as TelegramUpdate;
-  } catch {
-    throw new ApiError(400, "INVALID_REQUEST", "Corpo da requisição inválido.");
-  }
+    const message = update.message;
+    const isPrivate = message?.chat.type === "private";
+    const isStart = isStartCommand(message?.text, env.TELEGRAM_BOT_USERNAME);
 
-  if (typeof update !== "object" || update === null) {
-    throw new ApiError(400, "INVALID_REQUEST", "Corpo da requisição inválido.");
-  }
+    if (!message || !isPrivate || !isStart) {
+      await completeTelegramUpdate(env.DB, update.update_id, claim.token);
+      return jsonSuccess({ handled: false });
+    }
 
-  const message = update.message;
-
-  if (message && isStartCommand(message.text)) {
     await sendWelcomeMessage(env, message.chat.id);
-  }
+    await completeTelegramUpdate(env.DB, update.update_id, claim.token);
 
-  return jsonSuccess({ handled: true });
+    return jsonSuccess({ handled: true });
+  } catch (error) {
+    const errorCode =
+      error instanceof ApiError ? error.code : "INTERNAL_ERROR";
+    await failTelegramUpdate(
+      env.DB,
+      update.update_id,
+      claim.token,
+      errorCode,
+    );
+    throw error;
+  }
 }

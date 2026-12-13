@@ -27,7 +27,8 @@ O Worker serve a API e pode servir os assets estáticos do frontend pelo mecanis
 Banco relacional SQLite. Todas as tabelas de dados do usuário devem ter `user_id` ou vínculo verificável com uma entidade pertencente ao usuário.
 
 ### Bot
-- Comando `/start`.
+- Comando `/start` e `/start@<username-do-bot>`.
+- Processa somente mensagens privadas.
 - Botão para abrir o Mini App.
 - Envio de lembretes.
 - Não tentar iniciar conversa privada sem interação prévia do usuário.
@@ -96,6 +97,7 @@ As rotinas devem ser paginadas, tolerar falhas parciais e usar registros de idem
 ## 8. Consistência
 
 - Registro de hábito: upsert com unicidade `(habit_id, log_date)`.
+- Webhook Telegram: reivindicação atômica de `update_id`, estados `PROCESSING`, `COMPLETED` e `FAILED`, com recuperação de falhas.
 - Pontos: inserir evento com chave única de idempotência.
 - Conquista: unicidade `(user_id, achievement_id)`.
 - Notificação: unicidade `(user_id, notification_type, notification_date)`.

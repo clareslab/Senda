@@ -3,8 +3,16 @@ import { timingSafeEqual } from "../lib/crypto";
 import { ApiError } from "../lib/errors";
 
 const TELEGRAM_API_BASE_URL = "https://api.telegram.org";
+const TELEGRAM_API_TIMEOUT_MS = 5000;
 
-export function isStartCommand(text: string | undefined): boolean {
+export function normalizeBotUsername(username: string | undefined): string {
+  return (username ?? "").trim().replace(/^@/, "").toLowerCase();
+}
+
+export function isStartCommand(
+  text: string | undefined,
+  botUsername: string | undefined,
+): boolean {
   if (!text) {
     return false;
   }
@@ -15,7 +23,18 @@ export function isStartCommand(text: string | undefined): boolean {
     return false;
   }
 
-  return command === "/start" || command.startsWith("/start@");
+  if (command === "/start") {
+    return true;
+  }
+
+  if (!command.startsWith("/start@")) {
+    return false;
+  }
+
+  const mentionedUsername = command.slice("/start@".length).toLowerCase();
+  const expectedUsername = normalizeBotUsername(botUsername);
+
+  return expectedUsername.length > 0 && mentionedUsername === expectedUsername;
 }
 
 export async function assertValidWebhookSecret(
@@ -58,33 +77,69 @@ export async function sendWelcomeMessage(
     );
   }
 
-  const response = await fetch(
-    `${TELEGRAM_API_BASE_URL}/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: "Bem-vindo ao Habit App! Acompanhe seus hábitos todos os dias.",
-        reply_markup: {
-          inline_keyboard: [
-            [
-              {
-                text: "Abrir o Habit App",
-                web_app: { url: env.APP_BASE_URL },
-              },
-            ],
-          ],
-        },
-      }),
-    },
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(),
+    TELEGRAM_API_TIMEOUT_MS,
   );
 
-  if (!response.ok) {
+  try {
+    const response = await fetch(
+      `${TELEGRAM_API_BASE_URL}/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: "Bem-vindo ao Habit App! Acompanhe seus hábitos todos os dias.",
+          reply_markup: {
+            inline_keyboard: [
+              [
+                {
+                  text: "Abrir o Habit App",
+                  web_app: { url: env.APP_BASE_URL },
+                },
+              ],
+            ],
+          },
+        }),
+        signal: controller.signal,
+      },
+    );
+
+    if (!response.ok) {
+      throw new ApiError(
+        502,
+        "TELEGRAM_API_ERROR",
+        "Não foi possível enviar a mensagem ao Telegram.",
+      );
+    }
+
+    const body = (await response.json()) as unknown;
+
+    if (
+      typeof body !== "object" ||
+      body === null ||
+      !("ok" in body) ||
+      body.ok !== true
+    ) {
+      throw new ApiError(
+        502,
+        "TELEGRAM_API_ERROR",
+        "Não foi possível enviar a mensagem ao Telegram.",
+      );
+    }
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+
     throw new ApiError(
       502,
       "TELEGRAM_API_ERROR",
       "Não foi possível enviar a mensagem ao Telegram.",
     );
+  } finally {
+    clearTimeout(timeout);
   }
 }

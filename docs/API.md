@@ -219,9 +219,12 @@ Recebe as atualizações do Telegram Bot API (Fase 1). Substitui o prefixo
 `/api/v1` pelo caminho completo: `POST /api/v1/telegram/webhook`.
 
 - Exige o cabeçalho `X-Telegram-Bot-Api-Secret-Token` igual a `TELEGRAM_WEBHOOK_SECRET`; caso contrário responde `401 INVALID_WEBHOOK_SECRET`.
-- Corpo no formato de atualização do Telegram (`update_id`, `message`).
-- O comando `/start` responde com mensagem de boas-vindas e botão `web_app` apontando para `APP_BASE_URL`.
-- Mensagens sem comando são ignoradas.
+- Aceita no máximo 100.000 bytes e valida a estrutura do update em runtime.
+- Processa somente mensagens privadas.
+- Aceita `/start` e `/start@<username-do-próprio-bot>`; menções a outros bots são ignoradas.
+- O comando responde com mensagem de boas-vindas e botão `web_app` apontando para `APP_BASE_URL`.
+- `update_id` é deduplicado no D1 com estados `PROCESSING`, `COMPLETED` e `FAILED`.
+- Uma execução concorrente do mesmo update não repete o envio; uma falha pode ser recuperada na próxima entrega.
 
 ## Códigos de erro (Fase 1)
 
@@ -235,7 +238,10 @@ Recebe as atualizações do Telegram Bot API (Fase 1). Substitui o prefixo
 | `FORBIDDEN_ORIGIN` | 403 | Origem fora de `CORS_ALLOWED_ORIGINS` e da `APP_BASE_URL`. |
 | `INVALID_WEBHOOK_SECRET` | 401 | Segredo do webhook do Telegram inválido. |
 | `INVALID_REQUEST` | 400 | Corpo da requisição inválido. |
+| `PAYLOAD_TOO_LARGE` | 413 | Atualização do Telegram acima de 100.000 bytes. |
+| `UPDATE_IN_PROGRESS` | 409 | A mesma atualização já está em processamento. |
 | `METHOD_NOT_ALLOWED` | 405 | Método HTTP não suportado na rota. |
 | `NOT_FOUND` | 404 | Rota inexistente. |
 | `TELEGRAM_API_ERROR` | 502 | Falha ao chamar a Bot API. |
+| `BOT_NOT_CONFIGURED` | 500 | Configuração do bot ausente no ambiente do Worker. |
 | `INTERNAL_ERROR` | 500 | Erro inesperado (detalhes ficam apenas nos logs estruturados). |
