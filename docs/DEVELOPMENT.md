@@ -37,7 +37,13 @@ deploy remoto permanece bloqueado até a substituição dos placeholders em
 - Calendário horizontal.
 - Layout responsivo.
 
-A Fase 2 não foi iniciada.
+Status: implementada. O design system usa tokens semânticos mapeados nas
+variáveis `--tg-theme-*` do Telegram (com modo escuro), a navegação inferior
+oferece Hoje, Calendário, Evolução e Perfil, e a tela Hoje mostra a faixa de
+sete dias (3 anteriores, hoje, 3 posteriores), o progresso do dia e o estado
+vazio sem hábitos. O onboarding inicial é gravado por `PATCH /api/v1/me`.
+Calendário mensal, lista de hábitos e gráficos continuam como roadmap das
+fases seguintes.
 
 ### Fase 3 — Hábitos
 - CRUD.
@@ -89,7 +95,7 @@ A Fase 2 não foi iniciada.
 - Incluir `.env`, tokens e credenciais no `.gitignore`.
 - Fazer commits pequenos e descritivos.
 - Não adicionar dependências sem necessidade.
-- Não iniciar a Fase 2 sem autorização.
+- Não iniciar a Fase 3 sem autorização.
 
 ## 4. Checklist de conclusão por tarefa
 

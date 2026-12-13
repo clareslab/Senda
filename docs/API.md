@@ -26,8 +26,9 @@ Resposta de erro:
 ```
 
 As rotas de hábitos, registros, metas, gamificação e analytics abaixo são o
-contrato de roadmap das fases futuras. Na Fase 1, somente `/live`, `/health`,
-`/auth/session`, `/me` e `/telegram/webhook` estão implementadas.
+contrato de roadmap das fases futuras. Na Fase 2, somente `/live`, `/health`,
+`/auth/session`, `/me` (leitura e atualização do onboarding) e
+`/telegram/webhook` estão implementadas.
 
 ## Operação
 
@@ -105,7 +106,20 @@ O usuário é criado no primeiro acesso válido e reutilizado nos acessos seguin
 (upsert por `telegram_id`).
 
 ### `PATCH /me`
-Atualiza somente campos permitidos, como nome de exibição quando aplicável. Não permite alterar `telegram_id`.
+Atualiza somente campos permitidos. Na Fase 2, o único campo aceito é o estado
+do onboarding; `telegram_id` não pode ser alterado.
+
+Body:
+```json
+{ "onboardingCompleted": true }
+```
+
+Regras:
+- Exige sessão válida (`Authorization: Bearer <session-token>`).
+- `onboardingCompleted` deve ser booleano; qualquer outro tipo responde `400
+  VALIDATION_ERROR`.
+- A identidade vem exclusivamente da sessão validada no backend.
+- Responde com o perfil atualizado, no mesmo formato de `GET /me`.
 
 ## Hábitos
 

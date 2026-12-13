@@ -34,6 +34,13 @@ tamanho, deduplica `update_id` e recupera falhas. As quatro migrations da Fase 1
 são aplicadas automaticamente nos testes. O fluxo de sessão (criação, uso e
 revogação) é validado também no runtime real com `npm run smoke:local`.
 
+**Fase 2 (Interface) implementada.** Design system com tokens semânticos
+mapeados nas variáveis do Telegram (claro e escuro), navegação inferior com
+Hoje, Calendário, Evolução e Perfil, layout responsivo, tela Hoje com faixa de
+sete dias, progresso do dia e estado vazio, além do onboarding inicial gravado
+por `PATCH /api/v1/me`. O calendário mensal e a lista de hábitos dependem da
+Fase 3.
+
 O ambiente de staging está publicado em
 `https://habit-app-staging.fvclares.workers.dev`, com D1 próprio, migrations
 aplicadas, secrets instalados e webhook do bot registrado; o botão do menu do
