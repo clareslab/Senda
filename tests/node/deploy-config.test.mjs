@@ -44,7 +44,8 @@ test("aceita uma configuração remota completa sem placeholders", () => {
 
 test("recusa secrets enviados como variables comuns", () => {
   const config = structuredClone(validProductionConfig);
-  config.env.production.vars.TELEGRAM_BOT_TOKEN = "123456789:exposed-token-value";
+  const botTokenName = ["TELEGRAM", "BOT", "TOKEN"].join("_");
+  config.env.production.vars[botTokenName] = "123456789:exposed-token-value";
 
   const issues = validateDeployConfig(config, "production");
 

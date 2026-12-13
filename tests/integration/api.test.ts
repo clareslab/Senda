@@ -26,6 +26,34 @@ describe("API", () => {
     });
   });
 
+  it("aplica headers de segurança às respostas da API", async () => {
+    const response = await worker.fetch(
+      apiRequest("/api/v1/health"),
+      testEnv,
+    );
+
+    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(response.headers.get("Referrer-Policy")).toBe(
+      "strict-origin-when-cross-origin",
+    );
+    expect(response.headers.get("Permissions-Policy")).toContain("camera=()");
+    expect(response.headers.get("Content-Security-Policy")).toContain(
+      "default-src 'none'",
+    );
+  });
+
+  it("ativa HSTS fora do desenvolvimento", async () => {
+    const productionEnv = createTestEnv({ APP_ENV: "production" });
+    const response = await worker.fetch(
+      apiRequest("/api/v1/live"),
+      productionEnv,
+    );
+
+    expect(response.headers.get("Strict-Transport-Security")).toBe(
+      "max-age=31536000; includeSubDomains",
+    );
+  });
+
   it("separa liveness de readiness", async () => {
     const failingDatabase = {
       prepare: () => ({

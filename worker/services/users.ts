@@ -53,18 +53,6 @@ export async function findOrCreateUser(
   return row;
 }
 
-export async function findUserByTelegramId(
-  db: D1Database,
-  telegramId: string,
-): Promise<UserRow | null> {
-  const row = await db
-    .prepare(`SELECT ${USER_COLUMNS} FROM users WHERE telegram_id = ?`)
-    .bind(telegramId)
-    .first<UserRow>();
-
-  return row ?? null;
-}
-
 export async function findUserById(
   db: D1Database,
   userId: number,

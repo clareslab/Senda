@@ -33,6 +33,17 @@ function withResponseMetadata(
 ): Response {
   const headers = new Headers(response.headers);
   headers.set("X-Request-Id", requestId);
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  headers.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+
+  if (env.APP_ENV !== "development") {
+    headers.set(
+      "Strict-Transport-Security",
+      "max-age=31536000; includeSubDomains",
+    );
+  }
 
   return applyCorsHeaders(
     new Response(response.body, {

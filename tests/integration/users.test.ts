@@ -113,6 +113,31 @@ describe("Identificação de usuários", () => {
     expect(user?.telegram_id).toBe("3001");
   });
 
+  it("recusa valores inválidos para onboarding_completed", async () => {
+    const db = (env as unknown as { DB: D1Database }).DB;
+    const now = new Date().toISOString();
+
+    await expect(
+      db
+        .prepare(
+          "INSERT INTO users (telegram_id, first_name, username, timezone, onboarding_completed, created_at, updated_at) VALUES (?, ?, ?, 'America/Sao_Paulo', 2, ?, ?)",
+        )
+        .bind("4002", "Inválido", "invalido", now, now)
+        .run(),
+    ).rejects.toThrow();
+
+    await requestMe(4003, "Válido");
+
+    await expect(
+      db
+        .prepare(
+          "UPDATE users SET onboarding_completed = 2 WHERE telegram_id = ?",
+        )
+        .bind("4003")
+        .run(),
+    ).rejects.toThrow();
+  });
+
   it("impede duplicidade do telegram_id no banco", async () => {
     await requestMe(4001, "Diego");
 
