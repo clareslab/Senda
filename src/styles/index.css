@@ -2,6 +2,38 @@
 
 :root {
   color-scheme: light dark;
+  --app-success: #15803d;
+  --app-warning: #b45309;
+  --app-danger: #b91c1c;
+  --app-overlay: rgb(15 23 42 / 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --app-success: #4ade80;
+    --app-warning: #fbbf24;
+    --app-danger: #f87171;
+    --app-overlay: rgb(15 23 42 / 0.4);
+  }
+}
+
+@theme inline {
+  --color-surface: var(--tg-theme-bg-color, #f8fafc);
+  --color-surface-elevated: var(--tg-theme-secondary-bg-color, #ffffff);
+  --color-surface-section: var(--tg-theme-section-bg-color, #ffffff);
+  --color-surface-header: var(--tg-theme-header-bg-color, #f8fafc);
+  --color-border: var(--tg-theme-hint-color, #cbd5e1);
+  --color-content: var(--tg-theme-text-color, #0f172a);
+  --color-content-muted: var(--tg-theme-hint-color, #64748b);
+  --color-content-subtle: var(--tg-theme-subtitle-text-color, #94a3b8);
+  --color-accent: var(--tg-theme-button-color, #2563eb);
+  --color-accent-content: var(--tg-theme-button-text-color, #ffffff);
+  --color-link: var(--tg-theme-link-color, #2563eb);
+  --color-success: var(--app-success);
+  --color-warning: var(--app-warning);
+  --color-danger: var(--app-danger);
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
 }
 
 html,
@@ -18,4 +50,9 @@ body {
   -webkit-font-smoothing: antialiased;
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+button {
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
 }
