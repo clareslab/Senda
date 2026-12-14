@@ -51,8 +51,14 @@ criar, editar e arquivar hábitos pela tela Hoje.
 `(habit_id, log_date)`, estados derivados (`PENDING`, `DONE`, `NOT_DONE`,
 `UNRECORDED_CLOSED`, `NOT_APPLICABLE`), edição retroativa de hoje e dos seis
 dias anteriores, resumo do dia e calendário do mês. A tela Hoje permite marcar
-e corrigir realizeções; a tela Calendário mostra o progresso diário. Pontos,
-notificações e metas dependem das fases seguintes.
+e corrigir realizeções; a tela Calendário mostra o progresso diário.
+
+**Fase 5 (Notificações) implementada.** Preferências de lembrete principal
+(08:00) e secundário (20:00) pela tela Perfil, envio por Cron do Worker a cada
+cinco minutos no fuso `America/Sao_Paulo`, envio idempotente por usuário, tipo e
+data local, secundária apenas quando há hábitos pendentes e histórico de
+entregas (`SENT`, `FAILED`, `SKIPPED`). Pontos, metas e indicadores dependem
+das fases seguintes.
 
 O ambiente de staging está publicado em
 `https://habit-app-staging.fvclares.workers.dev`, com D1 próprio, migrations

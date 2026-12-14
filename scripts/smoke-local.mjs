@@ -154,6 +154,32 @@ export async function runSmokeChecks({ baseUrl, initData }) {
       headers: { Authorization: `Bearer ${token}` },
     });
 
+    await check(
+      "GET /api/v1/notifications/settings",
+      200,
+      "/api/v1/notifications/settings",
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+
+    await check(
+      "PUT /api/v1/notifications/settings",
+      200,
+      "/api/v1/notifications/settings",
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          primaryEnabled: true,
+          primaryTime: "08:00",
+          secondaryEnabled: false,
+          secondaryTime: "20:00",
+        }),
+      },
+    );
+
     const library = await check(
       "GET /api/v1/habit-library",
       200,

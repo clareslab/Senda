@@ -84,6 +84,15 @@ e a tela Calendário mostra o progresso do mês.
 - Telegram Bot API.
 - Idempotência e histórico.
 
+Status: implementada. A migration `0007_create_notification_settings.sql` cria
+`notification_settings` e `notification_history`. A API implementa
+`GET/PUT /api/v1/notifications/settings` com validação de formato `HH:MM` e
+bloqueio de horários iguais quando as duas notificações estão ativas. O Worker
+processa os envios em um Cron de cinco minutos (`*/5 * * * *`), no fuso
+`America/Sao_Paulo`, com reivindicação idempotente por usuário, tipo e data,
+descartando a secundária quando não há hábitos pendentes. No app, as
+preferências ficam na tela Perfil.
+
 ### Fase 6 — Gamificação
 - Ledger.
 - Pontos.
@@ -114,7 +123,7 @@ e a tela Calendário mostra o progresso do mês.
 - Incluir `.env`, tokens e credenciais no `.gitignore`.
 - Fazer commits pequenos e descritivos.
 - Não adicionar dependências sem necessidade.
-- Não iniciar a Fase 5 sem autorização.
+- Não iniciar a Fase 6 sem autorização.
 
 ## 4. Checklist de conclusão por tarefa
 

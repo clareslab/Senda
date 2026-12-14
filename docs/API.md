@@ -26,11 +26,12 @@ Resposta de erro:
 ```
 
 As rotas de hábitos, registros, metas, gamificação e analytics abaixo são o
-contrato de roadmap das fases futuras. Na Fase 4, estão implementadas `/live`,
+contrato de roadmap das fases futuras. Na Fase 5, estão implementadas `/live`,
 `/health`, `/auth/session`, `/me` (leitura e atualização do onboarding),
 `/telegram/webhook`, `/habits` (CRUD e arquivamento), `/categories`,
-`/habit-library`, `/logs`, `/habits/:id/logs/:date`, `/daily-summary` e
-`/calendar`. As rotas de metas, gamificação e analytics ainda não existem.
+`/habit-library`, `/logs`, `/habits/:id/logs/:date`, `/daily-summary`,
+`/calendar` e `/notifications/settings`. As rotas de metas, gamificação e
+analytics ainda não existem.
 
 ## Operação
 
@@ -308,7 +309,23 @@ previsto na data).
 ## Notificações
 
 ### `GET /notifications/settings`
-Retorna horários e ativações.
+Retorna horários e ativações. Na primeira consulta, cria as preferências com
+os padrões do PRD: principal às `08:00` e secundária às `20:00`, ambas ativas.
+
+```json
+{
+  "success": true,
+  "data": {
+    "settings": {
+      "primaryEnabled": true,
+      "primaryTime": "08:00",
+      "secondaryEnabled": true,
+      "secondaryTime": "20:00"
+    }
+  },
+  "error": null
+}
+```
 
 ### `PUT /notifications/settings`
 Body:
@@ -316,12 +333,24 @@ Body:
 {
   "primary_enabled": true,
   "primary_time": "08:00",
-  "secondary_enabled": true,
+  "secondary_enabled": false,
   "secondary_time": "20:00"
 }
 ```
 
-Validar formato e evitar horários idênticos se isso gerar notificações redundantes.
+Regras:
+- Atualização parcial: envie apenas os campos que mudam.
+- Horários no formato `HH:MM`.
+- Os horários principal e secundário devem ser diferentes quando ambos estão
+  ativos, para evitar lembretes redundantes.
+
+### Envio programado
+As notificações são enviadas por um Cron do Worker a cada cinco minutos
+(`*/5 * * * *`), que processa cada usuário dentro da janela do horário
+configurado no fuso `America/Sao_Paulo`. O envio é idempotente por usuário,
+tipo e data local (`notification_history`), a secundária só é enviada quando
+existem hábitos pendentes no dia e falhas ficam registradas como `FAILED` para
+recuperação.
 
 ## Gamificação
 

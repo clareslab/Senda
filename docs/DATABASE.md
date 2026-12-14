@@ -1,13 +1,14 @@
 # Modelo de dados — Cloudflare D1
 
-> **Escopo das Fases 1 a 4:** as migrations `0001_create_users.sql`,
+> **Escopo das Fases 1 a 5:** as migrations `0001_create_users.sql`,
 > `0002_create_auth_sessions.sql`, `0003_create_telegram_updates.sql`,
-> `0004_enforce_user_flags.sql`, `0005_create_habits.sql` e
-> `0006_create_habit_logs.sql` criam `users`, `auth_sessions`,
-> `telegram_updates`, `categories`, `habits`, `habit_schedule`,
-> `habit_frequency_history`, `habit_library` e `habit_logs`. As demais tabelas
-> deste documento serão criadas em migrations versionadas nas fases seguintes,
-> sem antecipação de colunas.
+> `0004_enforce_user_flags.sql`, `0005_create_habits.sql`,
+> `0006_create_habit_logs.sql` e `0007_create_notification_settings.sql` criam
+> `users`, `auth_sessions`, `telegram_updates`, `categories`, `habits`,
+> `habit_schedule`, `habit_frequency_history`, `habit_library`, `habit_logs`,
+> `notification_settings` e `notification_history`. As demais tabelas deste
+> documento serão criadas em migrations versionadas nas fases seguintes, sem
+> antecipação de colunas.
 
 ## Convenções
 
