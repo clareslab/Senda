@@ -44,7 +44,9 @@ const INITIAL_STATE: HabitsState = {
   isSaving: false,
 };
 
-export function useHabits(sessionToken: string | null): HabitsState & HabitsActions {
+export type HabitsContext = HabitsState & HabitsActions;
+
+export function useHabits(sessionToken: string | null): HabitsContext {
   const [state, setState] = useState<HabitsState>(INITIAL_STATE);
 
   const load = useCallback(async (signal?: AbortSignal) => {

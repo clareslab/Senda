@@ -6,6 +6,7 @@ import { ErrorState } from "./components/ErrorState";
 import { LoadingState } from "./components/LoadingState";
 import { useAppSection } from "./hooks/useAppSection";
 import { useAuthenticatedUser } from "./hooks/useAuthenticatedUser";
+import { useHabits } from "./hooks/useHabits";
 import { CalendarPage } from "./pages/CalendarPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -24,6 +25,9 @@ export function App() {
     completeOnboarding,
   } = useAuthenticatedUser();
   const { activeSection, selectSection } = useAppSection();
+  const habitsState = useHabits(
+    authState.status === "authenticated" ? authState.sessionToken : null,
+  );
 
   const isOnboarding =
     authState.status === "authenticated" && !authState.user.onboardingCompleted;
@@ -57,6 +61,7 @@ export function App() {
 
       {authState.status === "authenticated" && isOnboarding ? (
         <OnboardingPage
+          habitsState={habitsState}
           onComplete={() => {
             void completeOnboarding();
           }}
@@ -67,12 +72,15 @@ export function App() {
       {authState.status === "authenticated" && !isOnboarding ? (
         <>
           {activeSection === "today" ? (
-            <TodayPage sessionToken={authState.sessionToken} />
+            <TodayPage habitsState={habitsState} />
           ) : null}
           {activeSection === "calendar" ? <CalendarPage /> : null}
           {activeSection === "progress" ? <ProgressPage /> : null}
           {activeSection === "profile" ? (
-            <ProfilePage user={authState.user} />
+            <ProfilePage
+              user={authState.user}
+              habitCount={habitsState.habits.length}
+            />
           ) : null}
         </>
       ) : null}

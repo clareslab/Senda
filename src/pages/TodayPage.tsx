@@ -14,17 +14,16 @@ import { SectionTitle } from "../components/ui/SectionTitle";
 import { buildWeekStrip, formatLongDate, getTodayIso } from "../lib/dates";
 import { countCompleted, countScheduled } from "../lib/habitStates";
 import { calculateProgress, formatProgressLabel } from "../lib/progress";
-import { useHabits } from "../hooks/useHabits";
+import type { HabitsContext } from "../hooks/useHabits";
 
 interface TodayPageProps {
-  sessionToken: string | null;
+  habitsState: HabitsContext;
 }
 
-export function TodayPage({ sessionToken }: TodayPageProps) {
+export function TodayPage({ habitsState }: TodayPageProps) {
   const [selectedIso, setSelectedIso] = useState(getTodayIso());
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
-  const habitsState = useHabits(sessionToken);
   const days = buildWeekStrip(getTodayIso());
   const selectedDay = days.find((day) => day.iso === selectedIso);
 

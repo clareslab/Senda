@@ -5,9 +5,10 @@ import { SectionTitle } from "../components/ui/SectionTitle";
 
 interface ProfilePageProps {
   user: AuthenticatedUser;
+  habitCount: number;
 }
 
-export function ProfilePage({ user }: ProfilePageProps) {
+export function ProfilePage({ user, habitCount }: ProfilePageProps) {
   const displayName = user.firstName ?? user.username ?? "Usuário do Telegram";
 
   return (
@@ -36,6 +37,10 @@ export function ProfilePage({ user }: ProfilePageProps) {
                 <Badge tone="warning">Pendente</Badge>
               )}
             </dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-content-muted">Hábitos ativos</dt>
+            <dd className="font-medium text-content">{habitCount}</dd>
           </div>
           <div className="flex items-center justify-between gap-3">
             <dt className="text-content-muted">Membro desde</dt>
