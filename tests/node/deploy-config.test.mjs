@@ -27,12 +27,31 @@ const validProductionConfig = {
 };
 
 test("bloqueia a configuração real enquanto houver placeholders", () => {
-  const config = readDeployConfig();
+  const config = structuredClone(validProductionConfig);
+  config.env.production.vars.APP_BASE_URL =
+    "https://replace-with-production-mini-app.example";
+  config.env.production.vars.CORS_ALLOWED_ORIGINS =
+    "https://replace-with-production-mini-app.example";
+  config.env.production.d1_databases[0].database_id =
+    "00000000-0000-0000-0000-000000000000";
+
   const issues = validateDeployConfig(config, "production");
 
   assert.ok(issues.length > 0);
   assert.match(issues.join("\n"), /APP_BASE_URL/);
   assert.match(issues.join("\n"), /database_id/);
+});
+
+test("a configuração real do repositório não tem placeholders", () => {
+  const config = readDeployConfig();
+
+  for (const environment of ["development", "staging", "production"]) {
+    assert.deepEqual(
+      validateDeployConfig(config, environment),
+      [],
+      `ambiente ${environment} inválido`,
+    );
+  }
 });
 
 test("aceita uma configuração remota completa sem placeholders", () => {

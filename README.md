@@ -74,11 +74,16 @@ período (semana, mês e histórico), por hábito e por categoria, com cinco
 gráficos na aba Evolução: evolução diária, consistência semanal, desempenho por
 hábito, desempenho por categoria e evolução da pontuação.
 
-O ambiente de staging está publicado em
-`https://habit-app-staging.fvclares.workers.dev`, com D1 próprio, migrations
-aplicadas, secrets instalados e webhook do bot registrado; o botão do menu do
-bot abre o Mini App nesse endereço. Os ambientes `development` e `production`
-mantêm placeholders e seguem bloqueados até receberem URL e D1 próprios.
+**Fase 8 (Homologação) concluída e produção publicada.** Suítes de segurança,
+isolamento multiusuário e recuperação de notificações em falha; smoke de 37
+checagens contra o ambiente remoto; produção publicada em
+`https://habit-app-production.fvclares.workers.dev` (D1
+`habit-app-production`, migrations `0001` a `0009`, secrets instalados e
+webhook do bot registrado). O botão do menu do bot `Verde21bot` abre o Mini App
+em produção; o ambiente `development`
+(`https://habit-app-development.fvclares.workers.dev`) também está publicado
+com D1 e secrets próprios. Relatório em
+[docs/HOMOLOGACAO.md](docs/HOMOLOGACAO.md).
 
 ## Regras de trabalho
 
@@ -140,8 +145,8 @@ npm run smoke:local  # smoke test do Worker local (exige `npm run dev:worker` at
 O deploy exige uma configuração remota real e um ambiente explícito:
 
 ```bash
-npm run validate:deploy -- staging
-npm run deploy:staging
+npm run validate:deploy -- production
+npm run deploy:production
 ```
 
 Detalhes em [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).

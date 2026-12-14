@@ -132,14 +132,15 @@ categoria e evolução da pontuação) e a gestão de metas.
 - Staging.
 - Produção.
 
-Status: homologação concluída em staging. As suítes de segurança
+Status: homologação concluída em staging e produção. As suítes de segurança
 (`tests/integration/security.test.ts`) e de isolamento entre usuários
 (`tests/integration/multi-user.test.ts`) foram adicionadas, a recuperação de
 notificações falhas foi implementada (reenvio em até 30 minutos do horário
 configurado) e o relatório de homologação está em
-[docs/HOMOLOGACAO.md](HOMOLOGACAO.md). A publicação em produção continua
-bloqueada pelos placeholders intencionais de `development` e `production` e
-depende dos recursos reais listados no relatório.
+[docs/HOMOLOGACAO.md](HOMOLOGACAO.md). A publicação em produção foi concluída
+em 14/12/2026: `https://habit-app-production.fvclares.workers.dev`, com D1
+próprio, migrations `0001` a `0009`, secrets instalados e webhook do bot
+registrado.
 
 ## 3. Práticas obrigatórias
 
@@ -300,12 +301,14 @@ Antes do primeiro deploy de um ambiente:
 
 ```bash
 npm run validate:deploy -- staging
+npm run validate:deploy -- production
 ```
 
 4. aplique as migrations no D1 remoto:
 
 ```bash
 npm run db:migrate:remote -- staging
+npm run db:migrate:remote -- production
 ```
 
 5. instale os secrets:
@@ -319,6 +322,7 @@ npx wrangler secret put TELEGRAM_WEBHOOK_SECRET --env staging
 
 ```bash
 npm run deploy:staging
+npm run deploy:production
 ```
 
 O script de deploy executa `npm run verify` antes do Wrangler. O preflight
@@ -357,16 +361,34 @@ concorrentes.
 - Webhook registrado em `https://habit-app-staging.fvclares.workers.dev/api/v1/telegram/webhook`.
 - Bot: `Verde21bot`, com botão do menu apontando para a URL do Mini App.
 
-O ambiente `development` e o ambiente `production` continuam com placeholders e
-bloqueados pelo preflight.
+### Development
 
-## 10. Pendências externas da Fase 1
+- Worker: `habit-app-development`
+- URL: `https://habit-app-development.fvclares.workers.dev`
+- D1: `habit-app-development` (`b0e3b867-64e6-450a-8891-12a97fb32cc1`, região WEUR)
+- Migrations `0001` a `0009` aplicadas.
+- Secrets próprios instalados (arquivo local `.dev.vars.development`).
+- Webhook não registrado: o Telegram aceita um webhook por bot e o bot atual
+  aponta para produção.
 
-- `database_id` real dos D1 `development` e `production`.
-- URL pública do Mini App em `development` e `production` — obrigatória para o Telegram.
-- Instalação dos secrets de `development` e `production` no Cloudflare.
-- Revogação e rotação de qualquer token do bot que tenha sido exposto.
+### Production
+
+- Worker: `habit-app-production`
+- URL: `https://habit-app-production.fvclares.workers.dev`
+- Versão publicada: `524dfc83-e810-4b9c-bac1-12e5e6770ef2`
+- D1: `habit-app-production` (`acc76318-52e8-46ff-b64d-d4bc2a3a487c`, região WEUR)
+- Migrations `0001` a `0009` aplicadas.
+- Secrets `TELEGRAM_BOT_TOKEN` e `TELEGRAM_WEBHOOK_SECRET` instalados (arquivo
+  local `.dev.vars.production`).
+- Webhook registrado em `https://habit-app-production.fvclares.workers.dev/api/v1/telegram/webhook`.
+- Bot: `Verde21bot`, com botão do menu apontando para a URL de produção.
+
+## 10. Pendências externas
+
+- Bot e token exclusivos de produção (recomendado) e rotação do token atual no
+  BotFather.
 - Domínio próprio (além de `workers.dev`) para o Mini App em produção.
+- Revogação e rotação de qualquer token do bot que tenha sido exposto.
 
 ## 11. Política de mudanças
 

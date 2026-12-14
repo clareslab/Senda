@@ -6,6 +6,7 @@ coverage/
 .wrangler/
 .dev.vars
 .dev.vars.*
+.prod.vars
 !.dev.vars.example
 
 # Environment files and local secrets

@@ -4,9 +4,10 @@ Registro da validação do MVP antes da publicação em produção. O documento
 consolida o que foi verificado de forma automatizada, o que depende de
 validação manual no Telegram e o que ainda bloqueia o ambiente de produção.
 
-Ambiente validado: `staging`
-(`https://habit-app-staging.fvclares.workers.dev`, D1 `habit-app-staging`,
-migrations `0001` a `0009`).
+Ambientes validados: `staging`
+(`https://habit-app-staging.fvclares.workers.dev`, D1 `habit-app-staging`) e
+`production` (`https://habit-app-production.fvclares.workers.dev`, D1
+`habit-app-production`), ambos com migrations `0001` a `0009`.
 
 ## 1. Execução da verificação
 
@@ -18,13 +19,14 @@ O comando executa, em ordem: lint, typecheck, verificação de segredos, build,
 testes (Vitest + Node) e verificação do bundle. Estado atual na homologação:
 
 - 279 testes Vitest em 30 arquivos.
-- 17 testes Node em 5 arquivos.
+- 18 testes Node em 5 arquivos.
 - Build do frontend e do Worker sem erros.
 
 Smoke contra o ambiente publicado:
 
 ```bash
 npm run smoke:local -- --base-url https://habit-app-staging.fvclares.workers.dev --vars .dev.vars
+npm run smoke:local -- --base-url https://habit-app-production.fvclares.workers.dev --vars .dev.vars.production
 ```
 
 37 checagens cobrindo sessão, perfil, hábitos, biblioteca, registros, resumo
@@ -36,7 +38,7 @@ sessão e webhook do Telegram. Depois da execução, o usuário de smoke
 
 | # | Critério | Evidência | Estado |
 |---|---|---|---|
-| 1 | Acesso pelo Telegram | Bot `Verde21bot` com botão do menu apontando para o Mini App em staging | Validado em staging |
+| 1 | Acesso pelo Telegram | Bot `Verde21bot` com botão do menu apontando para o Mini App em produção | Validado em produção |
 | 2 | Autenticação validada no backend | `tests/integration/sessions.test.ts`, `tests/unit/telegram-auth.test.ts`, `tests/integration/security.test.ts` | Validado |
 | 3 | Cadastro de hábitos | `tests/integration/habits-api.test.ts` | Validado |
 | 4 | Seleção da biblioteca | `tests/integration/habits-api.test.ts`, `tests/integration/habits-schema.test.ts` | Validado |
@@ -45,7 +47,7 @@ sessão e webhook do Telegram. Depois da execução, o usuário de smoke
 | 7 | Ausência de registro diferente de não realização | `tests/unit/log-states.test.ts` (`UNRECORDED_CLOSED` é estado derivado) | Validado |
 | 8 | Consulta do calendário | `tests/integration/logs-api.test.ts`, `tests/unit/calendar-grid.test.ts` | Validado |
 | 9 | Limite de edição do histórico | `tests/integration/logs-api.test.ts` (`LOG_DATE_NOT_EDITABLE`) | Validado |
-| 10 | Notificações enviadas corretamente | `tests/integration/notification-routine.test.ts`, `tests/integration/notification-recovery.test.ts` | Validado em staging (envio real depende de conversa privada aberta com o bot) |
+| 10 | Notificações enviadas corretamente | `tests/integration/notification-routine.test.ts`, `tests/integration/notification-recovery.test.ts` | Validado em staging e produção (envio real depende de conversa privada aberta com o bot) |
 | 11 | Pontos e níveis calculados | `tests/unit/gamification.test.ts`, `tests/integration/gamification-api.test.ts` | Validado |
 | 12 | Conquistas desbloqueadas corretamente | `tests/integration/gamification-api.test.ts` | Validado |
 | 13 | Sequências calculadas corretamente | `tests/unit/gamification.test.ts` | Validado |
@@ -53,7 +55,7 @@ sessão e webhook do Telegram. Depois da execução, o usuário de smoke
 | 15 | Indicadores e gráficos consistentes | `tests/integration/goals-analytics-api.test.ts` + revisão visual do usuário | Automatizado; gráficos revisados no Android |
 | 16 | Isolamento por usuário | `tests/integration/multi-user.test.ts`, `tests/integration/security.test.ts` | Validado |
 | 17 | Rotinas automáticas idempotentes | `tests/integration/notification-routine.test.ts`, `tests/integration/notification-recovery.test.ts` | Validado |
-| 18 | Aplicativo publicado e funcional | Staging publicado e acessível pelo bot | Validado apenas em staging |
+| 18 | Aplicativo publicado e funcional | Produção publicada (`524dfc83`), smoke 37/37 verde e botão do bot apontando para a URL de produção | Validado em produção |
 
 ## 3. Cobertura por frente
 
@@ -84,23 +86,52 @@ sessão e webhook do Telegram. Depois da execução, o usuário de smoke
 4. **Indicadores.** Dias futuros não entram no previsto dos percentuais e dias
    sem hábitos previstos não quebram sequências.
 
-## 5. Pendências para a publicação em produção
+## 5. Publicação em produção
 
-- `database_id` real do D1 de `production` em `wrangler.toml`.
-- URL pública HTTPS do Mini App em `production` (`APP_BASE_URL`) e na lista
-  `CORS_ALLOWED_ORIGINS`.
-- `TELEGRAM_BOT_TOKEN` e `TELEGRAM_WEBHOOK_SECRET` instalados no ambiente de
-  produção.
-- Bot de produção (o token atual é de staging; recomenda-se rotacionar o token
-  no BotFather e usar um bot exclusivo de produção).
+Publicação executada em 14/12/2026:
+
+| Item | Valor |
+|---|---|
+| Worker | `habit-app-production` |
+| URL | `https://habit-app-production.fvclares.workers.dev` |
+| Versão | `524dfc83-e810-4b9c-bac1-12e5e6770ef2` |
+| D1 | `habit-app-production` (`acc76318-52e8-46ff-b64d-d4bc2a3a487c`, região WEUR) |
+| Migrations | `0001` a `0009` aplicadas |
+| Secrets | `TELEGRAM_BOT_TOKEN` e `TELEGRAM_WEBHOOK_SECRET` instalados |
+| Webhook | `https://habit-app-production.fvclares.workers.dev/api/v1/telegram/webhook` |
+| Bot | `Verde21bot`, botão do menu apontando para a URL de produção |
+| Smoke | 37/37 verde; usuário de smoke removido do D1 |
+
+O ambiente `development` também foi publicado
+(`https://habit-app-development.fvclares.workers.dev`, D1
+`habit-app-development` com migrations `0001` a `0009` e secrets próprios).
+
+Decisões da publicação:
+
+1. **Bot compartilhado.** A produção usa o bot `Verde21bot`, o mesmo de staging.
+   O webhook é registrado por bot, então o bot atende apenas um ambiente por
+   vez: enquanto o webhook aponta para produção, staging continua publicado e
+   acessível pela URL, mas não recebe atualizações do Telegram. Para voltar o
+   bot ao staging, basta registrar o webhook de staging novamente.
+2. **Segredos por ambiente.** `production` e `development` usam
+   `TELEGRAM_WEBHOOK_SECRET` distintos (valores mantidos apenas em arquivos
+   locais ignorados pelo Git: `.dev.vars.production` e `.dev.vars.development`).
+3. **Banco de produção limpo.** O D1 de produção foi criado vazio e recebeu
+   apenas o usuário temporário do smoke, removido ao final.
+
+Pendências que permanecem após a publicação:
+
+- Bot e token exclusivos de produção (recomendado) e rotação do token atual no
+  BotFather.
 - Domínio próprio (além de `workers.dev`) para o Mini App em produção.
-- Cadastro do webhook de produção em `https://api.telegram.org/bot<token>/setWebhook`.
-- `development` segue com placeholders intencionais até receber recursos
-  próprios.
+- Cadastro do usuário real no D1 de produção: o primeiro acesso pelo Telegram
+  cria o registro automaticamente.
+- Validação manual no Android listada na seção 6.
 
 ## 6. Validação manual pendente no Telegram
 
-1. Abrir o Mini App pelo botão do bot e concluir o onboarding.
+1. Abrir o Mini App pelo botão do bot (agora em produção) e concluir o
+   onboarding.
 2. Criar hábitos com as três frequências e confirmar a faixa de 7 dias.
 3. Marcar e corrigir realizeções, inclusive em dias anteriores.
 4. Abrir a aba Evolução e conferir nível, indicadores, gráficos e metas.
