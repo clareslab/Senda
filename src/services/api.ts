@@ -18,6 +18,11 @@ import type {
   NotificationSettings,
   NotificationSettingsPatch,
 } from "../../shared/types/notifications";
+import type {
+  Achievement,
+  GamificationSummary,
+  PointsHistoryEntry,
+} from "../../shared/types/gamification";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "/api/v1").replace(
   /\/+$/,
@@ -566,4 +571,121 @@ export async function updateNotificationSettings(
   }
 
   return data.settings;
+}
+
+function isGamificationSummary(value: unknown): value is GamificationSummary {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.points === "number" &&
+    typeof value.level === "number" &&
+    typeof value.levelName === "string" &&
+    typeof value.currentLevelPoints === "number" &&
+    (value.nextLevelPoints === null || typeof value.nextLevelPoints === "number") &&
+    (value.pointsToNextLevel === null ||
+      typeof value.pointsToNextLevel === "number") &&
+    typeof value.currentStreak === "number" &&
+    typeof value.bestStreak === "number" &&
+    typeof value.completedDays === "number"
+  );
+}
+
+export async function fetchGamificationSummary(
+  sessionToken: string,
+  signal?: AbortSignal,
+): Promise<GamificationSummary> {
+  const data = await requestData(
+    "/gamification/summary",
+    { method: "GET", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !isGamificationSummary(data.summary)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "O resumo de evolução é inválido.",
+    );
+  }
+
+  return data.summary;
+}
+
+function isPointsHistoryEntry(value: unknown): value is PointsHistoryEntry {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.id === "number" &&
+    typeof value.eventType === "string" &&
+    typeof value.points === "number" &&
+    typeof value.description === "string" &&
+    (value.referenceId === null || typeof value.referenceId === "string") &&
+    typeof value.createdAt === "string"
+  );
+}
+
+export async function fetchPointsHistory(
+  sessionToken: string,
+  limit = 20,
+  signal?: AbortSignal,
+): Promise<PointsHistoryEntry[]> {
+  const data = await requestData(
+    `/gamification/history?limit=${limit}`,
+    { method: "GET", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !Array.isArray(data.entries)) {
+    throw new ApiRequestError("INVALID_RESPONSE", "O histórico é inválido.");
+  }
+
+  if (!data.entries.every(isPointsHistoryEntry)) {
+    throw new ApiRequestError("INVALID_RESPONSE", "O histórico é inválido.");
+  }
+
+  return data.entries;
+}
+
+function isAchievement(value: unknown): value is Achievement {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.code === "string" &&
+    typeof value.name === "string" &&
+    typeof value.description === "string" &&
+    isNullableString(value.icon) &&
+    isNullableString(value.unlockedAt)
+  );
+}
+
+export async function fetchAchievements(
+  sessionToken: string,
+  signal?: AbortSignal,
+): Promise<Achievement[]> {
+  const data = await requestData(
+    "/achievements",
+    { method: "GET", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !Array.isArray(data.achievements)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "A lista de conquistas é inválida.",
+    );
+  }
+
+  if (!data.achievements.every(isAchievement)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "A lista de conquistas é inválida.",
+    );
+  }
+
+  return data.achievements;
 }
