@@ -23,6 +23,7 @@ Não utilizar Supabase ou Firebase.
 - [API](docs/API.md) — contratos REST.
 - [Desenvolvimento](docs/DEVELOPMENT.md) — fases, comandos e critérios.
 - [Homologação](docs/HOMOLOGACAO.md) — validação do MVP e pendências de produção.
+- [Diagnóstico técnico](docs/DIAGNOSTICO.md) — panorama completo do projeto, estrutura de pastas, arquitetura, riscos e checklist para análise externa.
 - [Prompt inicial do Antigravity](prompts/PHASE-1-FOUNDATION.md).
 
 ## Estado atual
