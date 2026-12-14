@@ -414,6 +414,45 @@ export async function getDailySummary(
   return buildDailySummary(habits, history, logs, dateIso, todayIso);
 }
 
+export interface DailyHabitStates {
+  date: string;
+  habits: DailyHabitState[];
+}
+
+export async function getDailyHabitStates(
+  db: D1Database,
+  userId: number,
+  fromIso: string,
+  toIso: string,
+  todayIso: string,
+): Promise<DailyHabitStates[]> {
+  const habits = await listHabits(db, userId, true);
+  const history = await listFrequencyHistory(db, userId);
+  const logs = await listLogsBetween(
+    db,
+    userId,
+    getWeekStartIso(fromIso),
+    toIso,
+  );
+  const totalDays = diffDays(fromIso, toIso);
+  const days: DailyHabitStates[] = [];
+
+  for (let offset = 0; offset <= totalDays; offset += 1) {
+    const dateIso = addDays(fromIso, offset);
+    const summary = buildDailySummary(
+      habits,
+      history,
+      logs,
+      dateIso,
+      todayIso,
+    );
+
+    days.push({ date: dateIso, habits: summary.habits });
+  }
+
+  return days;
+}
+
 export async function getCalendar(
   db: D1Database,
   userId: number,
@@ -431,34 +470,29 @@ export async function getCalendar(
     );
   }
 
-  const habits = await listHabits(db, userId, true);
-  const history = await listFrequencyHistory(db, userId);
-  const logs = await listLogsBetween(
+  const days = await getDailyHabitStates(
     db,
     userId,
-    getWeekStartIso(fromIso),
+    fromIso,
     toIso,
+    todayIso,
   );
-  const days: CalendarDay[] = [];
 
-  for (let offset = 0; offset <= totalDays; offset += 1) {
-    const dateIso = addDays(fromIso, offset);
-    const summary = buildDailySummary(
-      habits,
-      history,
-      logs,
-      dateIso,
-      todayIso,
+  return days.map((day) => {
+    const scheduled = day.habits.filter(
+      (habit) => habit.state !== "NOT_APPLICABLE",
     );
+    const completed = scheduled.filter((habit) => habit.state === "DONE").length;
 
-    days.push({
-      date: dateIso,
-      completed: summary.progress.completed,
-      scheduled: summary.progress.scheduled,
-      percentage: summary.progress.percentage,
-      isComplete: summary.progress.isComplete,
-    });
-  }
-
-  return days;
+    return {
+      date: day.date,
+      completed,
+      scheduled: scheduled.length,
+      percentage:
+        scheduled.length > 0
+          ? Math.round((completed / scheduled.length) * 100)
+          : 0,
+      isComplete: scheduled.length > 0 && completed === scheduled.length,
+    };
+  });
 }

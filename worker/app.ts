@@ -17,10 +17,24 @@ import {
   handleUpdateHabit,
 } from "./routes/habits";
 import {
+  handleAnalyticsCategories,
+  handleAnalyticsDaily,
+  handleAnalyticsHabits,
+  handleAnalyticsMonthly,
+  handleAnalyticsOverview,
+  handleAnalyticsWeekly,
+} from "./routes/analytics";
+import {
   handleGamificationSummary,
   handleListAchievements,
   handlePointsHistory,
 } from "./routes/gamification";
+import {
+  handleArchiveGoal,
+  handleCreateGoal,
+  handleListGoals,
+  handleUpdateGoal,
+} from "./routes/goals";
 import { handleMe, handleUpdateMe } from "./routes/me";
 import {
   handleCalendar,
@@ -252,6 +266,44 @@ app.get("/api/v1/achievements", (context) =>
   handleListAchievements(context.req.raw, context.env),
 );
 
+app.get("/api/v1/goals", (context) => handleListGoals(context.req.raw, context.env));
+
+app.post("/api/v1/goals", (context) =>
+  handleCreateGoal(context.req.raw, context.env),
+);
+
+app.patch("/api/v1/goals/:goalId", (context) =>
+  handleUpdateGoal(context.req.raw, context.env, context.req.param("goalId")),
+);
+
+app.delete("/api/v1/goals/:goalId", (context) =>
+  handleArchiveGoal(context.req.raw, context.env, context.req.param("goalId")),
+);
+
+app.get("/api/v1/analytics/overview", (context) =>
+  handleAnalyticsOverview(context.req.raw, context.env),
+);
+
+app.get("/api/v1/analytics/daily", (context) =>
+  handleAnalyticsDaily(context.req.raw, context.env),
+);
+
+app.get("/api/v1/analytics/habits", (context) =>
+  handleAnalyticsHabits(context.req.raw, context.env),
+);
+
+app.get("/api/v1/analytics/categories", (context) =>
+  handleAnalyticsCategories(context.req.raw, context.env),
+);
+
+app.get("/api/v1/analytics/weekly", (context) =>
+  handleAnalyticsWeekly(context.req.raw, context.env),
+);
+
+app.get("/api/v1/analytics/monthly", (context) =>
+  handleAnalyticsMonthly(context.req.raw, context.env),
+);
+
 app.put("/api/v1/habits/:habitId/logs/:date", (context) =>
   handleUpsertLog(
     context.req.raw,
@@ -329,3 +381,19 @@ app.on(["POST", "PUT", "PATCH", "DELETE"], "/api/v1/gamification/history", () =>
 app.on(["POST", "PUT", "PATCH", "DELETE"], "/api/v1/achievements", () => {
   throw methodNotAllowed("GET");
 });
+
+app.on(["PUT", "PATCH", "DELETE"], "/api/v1/goals", () => {
+  throw methodNotAllowed("GET, POST");
+});
+
+app.on(["POST", "PUT", "DELETE"], "/api/v1/goals/:goalId", () => {
+  throw methodNotAllowed("GET, PATCH, DELETE");
+});
+
+app.on(
+  ["POST", "PUT", "PATCH", "DELETE"],
+  "/api/v1/analytics/:analytics",
+  () => {
+    throw methodNotAllowed("GET");
+  },
+);
