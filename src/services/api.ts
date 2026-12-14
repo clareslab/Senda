@@ -14,6 +14,10 @@ import type {
   LogStatus,
   UpdateHabitPayload,
 } from "../../shared/types/habits";
+import type {
+  NotificationSettings,
+  NotificationSettingsPatch,
+} from "../../shared/types/notifications";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "/api/v1").replace(
   /\/+$/,
@@ -501,4 +505,65 @@ export async function fetchCalendar(
   }
 
   return data.days as CalendarDay[];
+}
+
+function isNotificationSettings(value: unknown): value is NotificationSettings {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.primaryEnabled === "boolean" &&
+    typeof value.primaryTime === "string" &&
+    typeof value.secondaryEnabled === "boolean" &&
+    typeof value.secondaryTime === "string"
+  );
+}
+
+export async function fetchNotificationSettings(
+  sessionToken: string,
+  signal?: AbortSignal,
+): Promise<NotificationSettings> {
+  const data = await requestData(
+    "/notifications/settings",
+    { method: "GET", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !isNotificationSettings(data.settings)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "As preferências de notificação são inválidas.",
+    );
+  }
+
+  return data.settings;
+}
+
+export async function updateNotificationSettings(
+  sessionToken: string,
+  patch: NotificationSettingsPatch,
+  signal?: AbortSignal,
+): Promise<NotificationSettings> {
+  const data = await requestData(
+    "/notifications/settings",
+    {
+      method: "PUT",
+      headers: {
+        ...authHeaders(sessionToken),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(patch),
+    },
+    signal,
+  );
+
+  if (!isRecord(data) || !isNotificationSettings(data.settings)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "As preferências de notificação são inválidas.",
+    );
+  }
+
+  return data.settings;
 }

@@ -85,6 +85,7 @@ export function App() {
             <ProfilePage
               user={authState.user}
               habitCount={habitsState.habits.length}
+              sessionToken={authState.sessionToken}
             />
           ) : null}
         </>
