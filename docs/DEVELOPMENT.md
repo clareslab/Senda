@@ -259,7 +259,8 @@ esse usuário ao final do teste, apagando antes as tabelas que referenciam
 
 ```bash
 npx wrangler d1 execute habit-app-staging --remote --command \
-  "DELETE FROM points_history WHERE user_id IN (SELECT id FROM users WHERE telegram_id = '987654321');
+  "DELETE FROM goals WHERE user_id IN (SELECT id FROM users WHERE telegram_id = '987654321');
+   DELETE FROM points_history WHERE user_id IN (SELECT id FROM users WHERE telegram_id = '987654321');
    DELETE FROM user_achievements WHERE user_id IN (SELECT id FROM users WHERE telegram_id = '987654321');
    DELETE FROM habit_logs WHERE user_id IN (SELECT id FROM users WHERE telegram_id = '987654321');
    DELETE FROM users WHERE telegram_id = '987654321';"
