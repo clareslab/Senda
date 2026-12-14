@@ -191,3 +191,68 @@ export function findDayOption(
 ): DayOption | null {
   return days.find((day) => day.iso === iso) ?? null;
 }
+
+export function getMonthStartIso(iso: string): string {
+  return `${iso.slice(0, 7)}-01`;
+}
+
+export function getMonthEndIso(iso: string): string {
+  const { year, month } = parseIso(iso);
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+  return toIso(year, month, lastDay);
+}
+
+export function addMonths(iso: string, months: number): string {
+  const { year, month, day } = parseIso(iso);
+  const firstOfTarget = new Date(Date.UTC(year, month - 1 + months, 1));
+  const targetYear = firstOfTarget.getUTCFullYear();
+  const targetMonth = firstOfTarget.getUTCMonth() + 1;
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate();
+
+  return toIso(targetYear, targetMonth, Math.min(day, lastDay));
+}
+
+export interface MonthCell {
+  date: string | null;
+  dayNumber: string | null;
+  isCurrentMonth: boolean;
+}
+
+export function buildMonthMatrix(iso: string): MonthCell[][] {
+  const monthStart = getMonthStartIso(iso);
+  const monthEnd = getMonthEndIso(iso);
+  const gridStart = getWeekStartIso(monthStart);
+  const weeks: MonthCell[][] = [];
+
+  for (let offset = 0; offset < 42; offset += 1) {
+    const date = addDays(gridStart, offset);
+    const weekIndex = Math.floor(offset / 7);
+
+    if (!weeks[weekIndex]) {
+      weeks[weekIndex] = [];
+    }
+
+    weeks[weekIndex].push({
+      date: date <= monthEnd && date >= monthStart ? date : null,
+      dayNumber: date <= monthEnd && date >= monthStart ? formatDayNumber(date) : null,
+      isCurrentMonth: date >= monthStart && date <= monthEnd,
+    });
+
+    if (offset >= 34 && date >= monthEnd) {
+      break;
+    }
+  }
+
+  return weeks;
+}
+
+export function formatMonthYear(iso: string): string {
+  const { year, month } = parseIso(iso);
+
+  return new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "UTC",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(Date.UTC(year, month - 1, 1)));
+}

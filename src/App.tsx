@@ -77,7 +77,9 @@ export function App() {
               sessionToken={authState.sessionToken}
             />
           ) : null}
-          {activeSection === "calendar" ? <CalendarPage /> : null}
+          {activeSection === "calendar" ? (
+            <CalendarPage sessionToken={authState.sessionToken} />
+          ) : null}
           {activeSection === "progress" ? <ProgressPage /> : null}
           {activeSection === "profile" ? (
             <ProfilePage
