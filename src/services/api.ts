@@ -23,6 +23,20 @@ import type {
   GamificationSummary,
   PointsHistoryEntry,
 } from "../../shared/types/gamification";
+import type {
+  AnalyticsOverview,
+  CategoryPerformance,
+  DailyAnalytics,
+  HabitPerformance,
+  PeriodAnalytics,
+} from "../../shared/types/analytics";
+import type {
+  Goal,
+  GoalMetric,
+  GoalPayload,
+  GoalPatch,
+  GoalType,
+} from "../../shared/types/goals";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "/api/v1").replace(
   /\/+$/,
@@ -688,4 +702,390 @@ export async function fetchAchievements(
   }
 
   return data.achievements;
+}
+
+function isGoalType(value: unknown): value is GoalType {
+  return value === "HABIT" || value === "WEEKLY" || value === "MONTHLY";
+}
+
+function isGoalMetric(value: unknown): value is GoalMetric {
+  return (
+    value === "COMPLETIONS" ||
+    value === "COMPLETE_DAYS" ||
+    value === "PERCENTAGE"
+  );
+}
+
+function isGoalStatus(value: unknown): boolean {
+  return (
+    value === "IN_PROGRESS" ||
+    value === "COMPLETED" ||
+    value === "NOT_ACHIEVED" ||
+    value === "CLOSED"
+  );
+}
+
+function isGoal(value: unknown): value is Goal {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.id === "number" &&
+    typeof value.title === "string" &&
+    isGoalType(value.goalType) &&
+    (value.habitId === null || typeof value.habitId === "number") &&
+    typeof value.targetValue === "number" &&
+    isGoalMetric(value.metric) &&
+    typeof value.periodStart === "string" &&
+    typeof value.periodEnd === "string" &&
+    typeof value.active === "boolean" &&
+    typeof value.progress === "number" &&
+    typeof value.percentage === "number" &&
+    isGoalStatus(value.status) &&
+    typeof value.createdAt === "string" &&
+    typeof value.updatedAt === "string"
+  );
+}
+
+export async function fetchGoals(
+  sessionToken: string,
+  signal?: AbortSignal,
+): Promise<Goal[]> {
+  const data = await requestData(
+    "/goals",
+    { method: "GET", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !Array.isArray(data.goals)) {
+    throw new ApiRequestError("INVALID_RESPONSE", "A lista de metas é inválida.");
+  }
+
+  if (!data.goals.every(isGoal)) {
+    throw new ApiRequestError("INVALID_RESPONSE", "A lista de metas é inválida.");
+  }
+
+  return data.goals;
+}
+
+export async function createGoal(
+  sessionToken: string,
+  payload: GoalPayload,
+  signal?: AbortSignal,
+): Promise<Goal> {
+  const data = await requestData(
+    "/goals",
+    {
+      method: "POST",
+      headers: {
+        ...authHeaders(sessionToken),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+    signal,
+  );
+
+  if (!isRecord(data) || !isGoal(data.goal)) {
+    throw new ApiRequestError("INVALID_RESPONSE", "A meta é inválida.");
+  }
+
+  return data.goal;
+}
+
+export async function updateGoal(
+  sessionToken: string,
+  goalId: number,
+  patch: GoalPatch,
+  signal?: AbortSignal,
+): Promise<Goal> {
+  const data = await requestData(
+    `/goals/${goalId}`,
+    {
+      method: "PATCH",
+      headers: {
+        ...authHeaders(sessionToken),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(patch),
+    },
+    signal,
+  );
+
+  if (!isRecord(data) || !isGoal(data.goal)) {
+    throw new ApiRequestError("INVALID_RESPONSE", "A meta é inválida.");
+  }
+
+  return data.goal;
+}
+
+export async function archiveGoal(
+  sessionToken: string,
+  goalId: number,
+  signal?: AbortSignal,
+): Promise<Goal> {
+  const data = await requestData(
+    `/goals/${goalId}`,
+    { method: "DELETE", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !isGoal(data.goal)) {
+    throw new ApiRequestError("INVALID_RESPONSE", "A meta é inválida.");
+  }
+
+  return data.goal;
+}
+
+function isAnalyticsOverview(value: unknown): value is AnalyticsOverview {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    (value.period === "week" || value.period === "month" || value.period === "all") &&
+    typeof value.from === "string" &&
+    typeof value.to === "string" &&
+    typeof value.totalCompletions === "number" &&
+    typeof value.totalScheduled === "number" &&
+    typeof value.completeDays === "number" &&
+    typeof value.consistency === "number" &&
+    typeof value.activeDays === "number" &&
+    typeof value.points === "number" &&
+    typeof value.level === "number" &&
+    typeof value.levelName === "string" &&
+    typeof value.currentStreak === "number" &&
+    typeof value.bestStreak === "number"
+  );
+}
+
+export async function fetchAnalyticsOverview(
+  sessionToken: string,
+  period: "week" | "month" | "all",
+  signal?: AbortSignal,
+): Promise<AnalyticsOverview> {
+  const data = await requestData(
+    `/analytics/overview?period=${period}`,
+    { method: "GET", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !isAnalyticsOverview(data.overview)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "O resumo de indicadores é inválido.",
+    );
+  }
+
+  return data.overview;
+}
+
+function isDailyAnalytics(value: unknown): value is DailyAnalytics {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.date === "string" &&
+    typeof value.completed === "number" &&
+    typeof value.scheduled === "number" &&
+    typeof value.percentage === "number" &&
+    typeof value.isComplete === "boolean"
+  );
+}
+
+export async function fetchAnalyticsDaily(
+  sessionToken: string,
+  fromIso: string,
+  toIso: string,
+  signal?: AbortSignal,
+): Promise<DailyAnalytics[]> {
+  const data = await requestData(
+    `/analytics/daily?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}`,
+    { method: "GET", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !Array.isArray(data.days)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "A evolução diária é inválida.",
+    );
+  }
+
+  if (!data.days.every(isDailyAnalytics)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "A evolução diária é inválida.",
+    );
+  }
+
+  return data.days;
+}
+
+function isHabitPerformance(value: unknown): value is HabitPerformance {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.habitId === "number" &&
+    typeof value.name === "string" &&
+    isNullableString(value.icon) &&
+    typeof value.categoryId === "number" &&
+    typeof value.categoryCode === "string" &&
+    typeof value.categoryName === "string" &&
+    typeof value.completions === "number" &&
+    typeof value.scheduled === "number" &&
+    typeof value.percentage === "number"
+  );
+}
+
+export async function fetchAnalyticsHabits(
+  sessionToken: string,
+  fromIso: string,
+  toIso: string,
+  signal?: AbortSignal,
+): Promise<HabitPerformance[]> {
+  const data = await requestData(
+    `/analytics/habits?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}`,
+    { method: "GET", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !Array.isArray(data.habits)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "O desempenho por hábito é inválido.",
+    );
+  }
+
+  if (!data.habits.every(isHabitPerformance)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "O desempenho por hábito é inválido.",
+    );
+  }
+
+  return data.habits;
+}
+
+function isCategoryPerformance(value: unknown): value is CategoryPerformance {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.categoryId === "number" &&
+    typeof value.categoryCode === "string" &&
+    typeof value.categoryName === "string" &&
+    isNullableString(value.icon) &&
+    typeof value.completions === "number" &&
+    typeof value.scheduled === "number" &&
+    typeof value.percentage === "number"
+  );
+}
+
+export async function fetchAnalyticsCategories(
+  sessionToken: string,
+  fromIso: string,
+  toIso: string,
+  signal?: AbortSignal,
+): Promise<CategoryPerformance[]> {
+  const data = await requestData(
+    `/analytics/categories?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}`,
+    { method: "GET", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !Array.isArray(data.categories)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "O desempenho por categoria é inválido.",
+    );
+  }
+
+  if (!data.categories.every(isCategoryPerformance)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "O desempenho por categoria é inválido.",
+    );
+  }
+
+  return data.categories;
+}
+
+function isPeriodAnalytics(value: unknown): value is PeriodAnalytics {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.period === "string" &&
+    typeof value.from === "string" &&
+    typeof value.to === "string" &&
+    typeof value.completions === "number" &&
+    typeof value.completeDays === "number" &&
+    typeof value.scheduled === "number" &&
+    typeof value.percentage === "number"
+  );
+}
+
+export async function fetchAnalyticsWeekly(
+  sessionToken: string,
+  fromIso: string,
+  toIso: string,
+  signal?: AbortSignal,
+): Promise<PeriodAnalytics[]> {
+  const data = await requestData(
+    `/analytics/weekly?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}`,
+    { method: "GET", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !Array.isArray(data.weeks)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "A visão semanal é inválida.",
+    );
+  }
+
+  if (!data.weeks.every(isPeriodAnalytics)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "A visão semanal é inválida.",
+    );
+  }
+
+  return data.weeks;
+}
+
+export async function fetchAnalyticsMonthly(
+  sessionToken: string,
+  fromIso: string,
+  toIso: string,
+  signal?: AbortSignal,
+): Promise<PeriodAnalytics[]> {
+  const data = await requestData(
+    `/analytics/monthly?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}`,
+    { method: "GET", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !Array.isArray(data.months)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "A visão mensal é inválida.",
+    );
+  }
+
+  if (!data.months.every(isPeriodAnalytics)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "A visão mensal é inválida.",
+    );
+  }
+
+  return data.months;
 }
