@@ -1,6 +1,7 @@
 import { APP_TIME_ZONE } from "./dates";
 
 export const NOTIFICATION_SLOT_MINUTES = 5;
+export const NOTIFICATION_RETRY_MINUTES = 30;
 
 export interface LocalDateTime {
   dateIso: string;
@@ -42,6 +43,36 @@ export function matchesNotificationSlot(
   configuredTime: string,
   currentMinutes: number,
 ): boolean {
+  const target = getTargetMinutes(configuredTime);
+
+  if (target === null) {
+    return false;
+  }
+
+  const slot =
+    Math.floor(currentMinutes / NOTIFICATION_SLOT_MINUTES) *
+    NOTIFICATION_SLOT_MINUTES;
+
+  return slot >= target && slot < target + NOTIFICATION_SLOT_MINUTES;
+}
+
+export function isNotificationRetryWindow(
+  configuredTime: string,
+  currentMinutes: number,
+): boolean {
+  const target = getTargetMinutes(configuredTime);
+
+  if (target === null) {
+    return false;
+  }
+
+  return (
+    currentMinutes >= target &&
+    currentMinutes < target + NOTIFICATION_RETRY_MINUTES
+  );
+}
+
+function getTargetMinutes(configuredTime: string): number | null {
   const [hour, minute] = configuredTime.split(":").map(Number);
 
   if (
@@ -52,13 +83,8 @@ export function matchesNotificationSlot(
     minute < 0 ||
     minute > 59
   ) {
-    return false;
+    return null;
   }
 
-  const target = hour * 60 + minute;
-  const slot =
-    Math.floor(currentMinutes / NOTIFICATION_SLOT_MINUTES) *
-    NOTIFICATION_SLOT_MINUTES;
-
-  return slot >= target && slot < target + NOTIFICATION_SLOT_MINUTES;
+  return hour * 60 + minute;
 }

@@ -183,6 +183,44 @@ export async function claimNotification(
     .run();
 
   if ((result.meta.changes ?? 0) === 0) {
+    return reclaimFailedNotification(
+      db,
+      userId,
+      notificationType,
+      notificationDate,
+      now,
+    );
+  }
+
+  const row = await db
+    .prepare(
+      `SELECT id FROM notification_history
+       WHERE user_id = ? AND notification_type = ? AND notification_date = ?`,
+    )
+    .bind(userId, notificationType, notificationDate)
+    .first<{ id: number }>();
+
+  return row?.id ?? null;
+}
+
+async function reclaimFailedNotification(
+  db: D1Database,
+  userId: number,
+  notificationType: NotificationType,
+  notificationDate: string,
+  now: string,
+): Promise<number | null> {
+  const result = await db
+    .prepare(
+      `UPDATE notification_history
+       SET status = 'PENDING', error_message = NULL, updated_at = ?
+       WHERE user_id = ? AND notification_type = ? AND notification_date = ?
+         AND status = 'FAILED'`,
+    )
+    .bind(now, userId, notificationType, notificationDate)
+    .run();
+
+  if ((result.meta.changes ?? 0) === 0) {
     return null;
   }
 

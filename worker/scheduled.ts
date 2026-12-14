@@ -1,6 +1,10 @@
 import type { Env } from "./env";
 import type { NotificationType } from "../shared/types/notifications";
-import { getLocalDateTime, matchesNotificationSlot } from "../shared/lib/notifications";
+import {
+  getLocalDateTime,
+  isNotificationRetryWindow,
+  matchesNotificationSlot,
+} from "../shared/lib/notifications";
 import { getDailySummary } from "./services/logs";
 import {
   claimNotification,
@@ -22,11 +26,17 @@ export interface RoutineResult {
   failed: number;
 }
 
+function isDue(configuredTime: string, currentMinutes: number): boolean {
+  return (
+    matchesNotificationSlot(configuredTime, currentMinutes) ||
+    isNotificationRetryWindow(configuredTime, currentMinutes)
+  );
+}
+
 function buildMessage(
   type: NotificationType,
   pendingCount: number,
-): string {
-  if (type === "PRIMARY") {
+): string {  if (type === "PRIMARY") {
     return pendingCount > 0
       ? `Bom dia! Você tem ${pendingCount} hábito(s) para hoje. Abra o Habit App para registrar.`
       : "Bom dia! Confira sua lista de hábitos no Habit App.";
@@ -56,14 +66,20 @@ export async function runNotificationRoutine(
 
     if (
       target.settings.primaryEnabled &&
-      matchesNotificationSlot(target.settings.primaryTime, local.minutes)
+      isDue(
+        target.settings.primaryTime,
+        local.minutes,
+      )
     ) {
       dueTypes.push("PRIMARY");
     }
 
     if (
       target.settings.secondaryEnabled &&
-      matchesNotificationSlot(target.settings.secondaryTime, local.minutes)
+      isDue(
+        target.settings.secondaryTime,
+        local.minutes,
+      )
     ) {
       dueTypes.push("SECONDARY");
     }
