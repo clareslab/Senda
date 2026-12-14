@@ -22,6 +22,9 @@ directory = "./dist"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
 
+[triggers]
+crons = ["*/5 * * * *"]
+
 [env.development]
 name = "habit-app-development"
 
@@ -67,6 +70,9 @@ migrations_dir = "database/migrations"
 directory = "./dist"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*"]
+
+[env.staging.triggers]
+crons = ["*/5 * * * *"]
 
 [env.production]
 name = "habit-app-production"

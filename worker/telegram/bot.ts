@@ -69,6 +69,18 @@ export async function sendWelcomeMessage(
   env: Env,
   chatId: number,
 ): Promise<void> {
+  await sendTelegramMessage(
+    env,
+    chatId,
+    "Bem-vindo ao Habit App! Acompanhe seus hábitos todos os dias.",
+  );
+}
+
+export async function sendTelegramMessage(
+  env: Env,
+  chatId: number,
+  text: string,
+): Promise<void> {
   if (!env.APP_BASE_URL || !env.TELEGRAM_BOT_TOKEN) {
     throw new ApiError(
       500,
@@ -91,7 +103,7 @@ export async function sendWelcomeMessage(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           chat_id: chatId,
-          text: "Bem-vindo ao Habit App! Acompanhe seus hábitos todos os dias.",
+          text,
           reply_markup: {
             inline_keyboard: [
               [

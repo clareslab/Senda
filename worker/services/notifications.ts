@@ -1,6 +1,7 @@
 import type {
   NotificationSettings,
   NotificationSettingsPatch,
+  NotificationType,
 } from "../../shared/types/notifications";
 import { ApiError } from "../lib/errors";
 
@@ -13,6 +14,21 @@ interface SettingsRow {
   secondary_time: string;
   created_at: string;
   updated_at: string;
+}
+
+interface TargetRow {
+  user_id: number;
+  telegram_id: string;
+  primary_enabled: number;
+  primary_time: string;
+  secondary_enabled: number;
+  secondary_time: string;
+}
+
+export interface NotificationTarget {
+  userId: number;
+  telegramId: string;
+  settings: NotificationSettings;
 }
 
 const SETTINGS_COLUMNS = `
@@ -118,4 +134,110 @@ export async function updateNotificationSettings(
     .run();
 
   return merged;
+}
+
+export async function listNotificationTargets(
+  db: D1Database,
+): Promise<NotificationTarget[]> {
+  const rows = await db
+    .prepare(
+      `SELECT
+         s.user_id,
+         u.telegram_id,
+         s.primary_enabled,
+         s.primary_time,
+         s.secondary_enabled,
+         s.secondary_time
+       FROM notification_settings s
+       JOIN users u ON u.id = s.user_id`,
+    )
+    .all<TargetRow>();
+
+  return rows.results.map((row) => ({
+    userId: row.user_id,
+    telegramId: row.telegram_id,
+    settings: {
+      primaryEnabled: row.primary_enabled === 1,
+      primaryTime: row.primary_time,
+      secondaryEnabled: row.secondary_enabled === 1,
+      secondaryTime: row.secondary_time,
+    },
+  }));
+}
+
+export async function claimNotification(
+  db: D1Database,
+  userId: number,
+  notificationType: NotificationType,
+  notificationDate: string,
+): Promise<number | null> {
+  const now = new Date().toISOString();
+  const result = await db
+    .prepare(
+      `INSERT INTO notification_history (
+         user_id, notification_type, notification_date, status, created_at, updated_at
+       ) VALUES (?, ?, ?, 'PENDING', ?, ?)
+       ON CONFLICT(user_id, notification_type, notification_date) DO NOTHING`,
+    )
+    .bind(userId, notificationType, notificationDate, now, now)
+    .run();
+
+  if ((result.meta.changes ?? 0) === 0) {
+    return null;
+  }
+
+  const row = await db
+    .prepare(
+      `SELECT id FROM notification_history
+       WHERE user_id = ? AND notification_type = ? AND notification_date = ?`,
+    )
+    .bind(userId, notificationType, notificationDate)
+    .first<{ id: number }>();
+
+  return row?.id ?? null;
+}
+
+export async function markNotificationSent(
+  db: D1Database,
+  notificationId: number,
+): Promise<void> {
+  const now = new Date().toISOString();
+
+  await db
+    .prepare(
+      `UPDATE notification_history
+       SET status = 'SENT', sent_at = ?, error_message = NULL, updated_at = ?
+       WHERE id = ?`,
+    )
+    .bind(now, now, notificationId)
+    .run();
+}
+
+export async function markNotificationFailed(
+  db: D1Database,
+  notificationId: number,
+  errorMessage: string,
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE notification_history
+       SET status = 'FAILED', error_message = ?, updated_at = ?
+       WHERE id = ?`,
+    )
+    .bind(errorMessage.slice(0, 200), new Date().toISOString(), notificationId)
+    .run();
+}
+
+export async function markNotificationSkipped(
+  db: D1Database,
+  notificationId: number,
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE notification_history
+       SET status = 'SKIPPED', error_message = NULL, updated_at = ?
+       WHERE id = ?`,
+    )
+    .bind(new Date().toISOString(), notificationId)
+    .run();
 }

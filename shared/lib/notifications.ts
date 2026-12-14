@@ -1,0 +1,64 @@
+import { APP_TIME_ZONE } from "./dates";
+
+export const NOTIFICATION_SLOT_MINUTES = 5;
+
+export interface LocalDateTime {
+  dateIso: string;
+  hour: number;
+  minute: number;
+  minutes: number;
+}
+
+export function getLocalDateTime(
+  now: Date = new Date(),
+  timeZone: string = APP_TIME_ZONE,
+): LocalDateTime {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const parts = formatter.formatToParts(now);
+  const values = new Map(parts.map((part) => [part.type, part.value]));
+  const year = Number(values.get("year"));
+  const month = Number(values.get("month"));
+  const day = Number(values.get("day"));
+  const hour = Number(values.get("hour"));
+  const minute = Number(values.get("minute"));
+
+  return {
+    dateIso: `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
+    hour,
+    minute,
+    minutes: hour * 60 + minute,
+  };
+}
+
+export function matchesNotificationSlot(
+  configuredTime: string,
+  currentMinutes: number,
+): boolean {
+  const [hour, minute] = configuredTime.split(":").map(Number);
+
+  if (
+    !Number.isInteger(hour) ||
+    !Number.isInteger(minute) ||
+    hour < 0 ||
+    hour > 23 ||
+    minute < 0 ||
+    minute > 59
+  ) {
+    return false;
+  }
+
+  const target = hour * 60 + minute;
+  const slot =
+    Math.floor(currentMinutes / NOTIFICATION_SLOT_MINUTES) *
+    NOTIFICATION_SLOT_MINUTES;
+
+  return slot >= target && slot < target + NOTIFICATION_SLOT_MINUTES;
+}
