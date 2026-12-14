@@ -314,6 +314,24 @@ export async function runSmokeChecks({ baseUrl, initData }) {
       }
     }
 
+    await check(
+      "GET /api/v1/gamification/summary",
+      200,
+      "/api/v1/gamification/summary",
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+
+    await check(
+      "GET /api/v1/gamification/history",
+      200,
+      "/api/v1/gamification/history",
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+
+    await check("GET /api/v1/achievements", 200, "/api/v1/achievements", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
     if (library?.data?.library?.length === 0) {
       failures.push("GET /api/v1/habit-library não retornou sugestões");
     }

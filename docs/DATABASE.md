@@ -1,13 +1,15 @@
 # Modelo de dados — Cloudflare D1
 
-> **Escopo das Fases 1 a 5:** as migrations `0001_create_users.sql`,
+> **Escopo das Fases 1 a 6:** as migrations `0001_create_users.sql`,
 > `0002_create_auth_sessions.sql`, `0003_create_telegram_updates.sql`,
 > `0004_enforce_user_flags.sql`, `0005_create_habits.sql`,
-> `0006_create_habit_logs.sql` e `0007_create_notification_settings.sql` criam
-> `users`, `auth_sessions`, `telegram_updates`, `categories`, `habits`,
-> `habit_schedule`, `habit_frequency_history`, `habit_library`, `habit_logs`,
-> `notification_settings` e `notification_history`. As demais tabelas deste
-> documento serão criadas em migrations versionadas nas fases seguintes, sem
+> `0006_create_habit_logs.sql`, `0007_create_notification_settings.sql` e
+> `0008_create_gamification.sql` criam `users`, `auth_sessions`,
+> `telegram_updates`, `categories`, `habits`, `habit_schedule`,
+> `habit_frequency_history`, `habit_library`, `habit_logs`,
+> `notification_settings`, `notification_history`, `points_history`,
+> `achievements` e `user_achievements`. As demais tabelas deste documento
+> serão criadas em migrations versionadas nas fases seguintes, sem
 > antecipação de colunas.
 
 ## Convenções
@@ -160,6 +162,9 @@ Não armazenar débitos para penalizar falhas. Correções não removem eventos 
 - `icon TEXT`
 - `criteria_json TEXT NOT NULL`
 - `active INTEGER NOT NULL DEFAULT 1`
+
+Conquistas iniciais seedadas: `first_habit_done`, `first_complete_day` e
+`first_week_complete`.
 
 ### user_achievements
 - `id INTEGER PRIMARY KEY`

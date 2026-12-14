@@ -100,6 +100,17 @@ preferências ficam na tela Perfil.
 - Sequências.
 - Conquistas.
 
+Status: implementada. A migration `0008_create_gamification.sql` cria
+`points_history`, `achievements` e `user_achievements`. Os pontos são
+concedidos pelo backend no registro diário: `+10` por hábito realizado, `+20`
+por dia completo, `+50` a cada nova sequência de 7 dias e `+200` a cada nova
+sequência de 30 dias. Cada evento usa uma chave de idempotência por usuário,
+então registros repetidos não duplicam pontos e correções não removem pontos já
+concedidos. A API expõe `GET /api/v1/gamification/summary`,
+`GET /api/v1/gamification/history` e `GET /api/v1/achievements`. No app, a aba
+Evolução mostra nível, pontos, sequência atual, recorde, conquistas e o
+histórico recente.
+
 ### Fase 7 — Metas e analytics
 - Metas.
 - Indicadores.
@@ -123,7 +134,7 @@ preferências ficam na tela Perfil.
 - Incluir `.env`, tokens e credenciais no `.gitignore`.
 - Fazer commits pequenos e descritivos.
 - Não adicionar dependências sem necessidade.
-- Não iniciar a Fase 6 sem autorização.
+- Não iniciar a Fase 7 sem autorização.
 
 ## 4. Checklist de conclusão por tarefa
 

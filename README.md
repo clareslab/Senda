@@ -57,8 +57,15 @@ e corrigir realizeções; a tela Calendário mostra o progresso diário.
 (08:00) e secundário (20:00) pela tela Perfil, envio por Cron do Worker a cada
 cinco minutos no fuso `America/Sao_Paulo`, envio idempotente por usuário, tipo e
 data local, secundária apenas quando há hábitos pendentes e histórico de
-entregas (`SENT`, `FAILED`, `SKIPPED`). Pontos, metas e indicadores dependem
-das fases seguintes.
+entregas (`SENT`, `FAILED`, `SKIPPED`).
+
+**Fase 6 (Gamificação) implementada.** Ledger append-only com eventos
+idempotentes (`+10` por hábito realizado, `+20` por dia completo, `+50` a cada
+nova sequência de 7 dias, `+200` a cada nova sequência de 30 dias), níveis do
+PRD (Iniciante a Mestre dos Hábitos), sequência atual e recorde, e conquistas
+de primeiro hábito, primeiro dia completo e primeira semana completa. A aba
+Evolução mostra nível, pontos, sequências, conquistas e o histórico recente.
+Metas e indicadores dependem das fases seguintes.
 
 O ambiente de staging está publicado em
 `https://habit-app-staging.fvclares.workers.dev`, com D1 próprio, migrations

@@ -26,12 +26,13 @@ Resposta de erro:
 ```
 
 As rotas de hábitos, registros, metas, gamificação e analytics abaixo são o
-contrato de roadmap das fases futuras. Na Fase 5, estão implementadas `/live`,
+contrato de roadmap das fases futuras. Na Fase 6, estão implementadas `/live`,
 `/health`, `/auth/session`, `/me` (leitura e atualização do onboarding),
 `/telegram/webhook`, `/habits` (CRUD e arquivamento), `/categories`,
 `/habit-library`, `/logs`, `/habits/:id/logs/:date`, `/daily-summary`,
-`/calendar` e `/notifications/settings`. As rotas de metas, gamificação e
-analytics ainda não existem.
+`/calendar`, `/notifications/settings`, `/gamification/summary`,
+`/gamification/history` e `/achievements`. As rotas de metas e analytics ainda
+não existem.
 
 ## Operação
 
@@ -357,11 +358,85 @@ recuperação.
 ### `GET /gamification/summary`
 Retorna pontos, nível, sequência atual e recorde.
 
+```json
+{
+  "success": true,
+  "data": {
+    "summary": {
+      "points": 30,
+      "level": 1,
+      "levelName": "Iniciante",
+      "currentLevelPoints": 0,
+      "nextLevelPoints": 300,
+      "pointsToNextLevel": 270,
+      "currentStreak": 1,
+      "bestStreak": 1,
+      "completedDays": 1
+    }
+  },
+  "error": null
+}
+```
+
+Regras:
+- Pontuação por evento: hábito realizado `+10`, dia completo `+20`, sequência de
+  7 dias `+50` (também a cada novo múltiplo de 7) e sequência de 30 dias `+200`
+  (também a cada novo múltiplo de 30).
+- Níveis: Iniciante `0`, Consistente `300`, Disciplinado `800`, Determinado
+  `1500`, Imparável `3000`, Mestre dos Hábitos `5000`.
+- O ledger é histórico: cada evento tem uma chave de idempotência por usuário,
+  portanto registros repetidos não duplicam pontos e correções não removem
+  pontos já concedidos.
+- Um dia sem hábitos previstos não interrompe a sequência; o dia corrente ainda
+  aberto não conta como falha.
+
 ### `GET /gamification/history?limit=50&cursor=...`
 Retorna ledger paginado.
 
+```json
+{
+  "success": true,
+  "data": {
+    "entries": [
+      {
+        "id": 12,
+        "eventType": "DAY_COMPLETE",
+        "points": 20,
+        "description": "Dia completo",
+        "referenceId": "2026-12-14",
+        "createdAt": "2026-12-14T13:20:00.000Z"
+      }
+    ],
+    "nextCursor": "12"
+  },
+  "error": null
+}
+```
+
+Regras:
+- `limit` padrão `50` e máximo `100`.
+- `cursor` é o `id` do último item da página anterior.
+
 ### `GET /achievements`
 Retorna conquistas disponíveis e desbloqueadas.
+
+```json
+{
+  "success": true,
+  "data": {
+    "achievements": [
+      {
+        "code": "first_habit_done",
+        "name": "Primeiro passo",
+        "description": "Você registrou a primeira realização.",
+        "icon": "🌱",
+        "unlockedAt": "2026-12-14T13:20:00.000Z"
+      }
+    ]
+  },
+  "error": null
+}
+```
 
 ## Metas
 
@@ -414,7 +489,7 @@ Recebe as atualizações do Telegram Bot API (Fase 1). Substitui o prefixo
 - `update_id` é deduplicado no D1 com estados `PROCESSING`, `COMPLETED` e `FAILED`.
 - Uma execução concorrente do mesmo update não repete o envio; uma falha pode ser recuperada na próxima entrega.
 
-## Códigos de erro (Fases 1 a 4)
+## Códigos de erro (Fases 1 a 6)
 
 | Código | HTTP | Origem |
 |---|---|---|
