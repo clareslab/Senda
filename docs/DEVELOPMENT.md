@@ -52,6 +52,15 @@ fases seguintes.
 - Frequências.
 - Arquivamento.
 
+Status: implementada. A migration `0005_create_habits.sql` cria `categories`,
+`habits`, `habit_schedule`, `habit_frequency_history` e `habit_library` com
+seed de categorias e sugestões. A API implementa `GET/POST /api/v1/habits`,
+`GET/PATCH/DELETE /api/v1/habits/:id`, `GET /api/v1/categories` e
+`GET /api/v1/habit-library`, sempre filtrando pela sessão do usuário. Mudança de
+frequência vale a partir de uma data de vigência e arquivar preserva o histórico.
+No app, o onboarding oferece a seleção de hábitos da biblioteca e a tela Hoje
+permite criar, editar e arquivar hábitos.
+
 ### Fase 4 — Registros
 - Estados.
 - Logs.
@@ -95,7 +104,7 @@ fases seguintes.
 - Incluir `.env`, tokens e credenciais no `.gitignore`.
 - Fazer commits pequenos e descritivos.
 - Não adicionar dependências sem necessidade.
-- Não iniciar a Fase 3 sem autorização.
+- Não iniciar a Fase 4 sem autorização.
 
 ## 4. Checklist de conclusão por tarefa
 

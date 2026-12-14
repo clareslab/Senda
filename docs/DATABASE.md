@@ -1,11 +1,12 @@
 # Modelo de dados — Cloudflare D1
 
-> **Escopo da Fase 1:** as migrations `0001_create_users.sql`,
-> `0002_create_auth_sessions.sql`, `0003_create_telegram_updates.sql` e
-> `0004_enforce_user_flags.sql` criam `users`, `auth_sessions`,
-> `telegram_updates` e restringem o flag booleano de onboarding. As demais
-> tabelas deste documento serão criadas em migrations versionadas nas fases
-> seguintes, sem antecipação de colunas.
+> **Escopo das Fases 1 a 3:** as migrations `0001_create_users.sql`,
+> `0002_create_auth_sessions.sql`, `0003_create_telegram_updates.sql`,
+> `0004_enforce_user_flags.sql` e `0005_create_habits.sql` criam `users`,
+> `auth_sessions`, `telegram_updates`, `categories`, `habits`, `habit_schedule`,
+> `habit_frequency_history` e `habit_library`. As demais tabelas deste
+> documento serão criadas em migrations versionadas nas fases seguintes, sem
+> antecipação de colunas.
 
 ## Convenções
 
@@ -94,6 +95,34 @@ Validação: `weekly_target` obrigatório e entre 1 e 7 quando `frequency_type='
 - `UNIQUE(habit_id, weekday)`
 
 Usado para `WEEKDAYS`. Para outras frequências, não é necessário preencher.
+
+### habit_frequency_history
+- `id INTEGER PRIMARY KEY`
+- `habit_id INTEGER NOT NULL REFERENCES habits(id)`
+- `frequency_type TEXT NOT NULL CHECK (frequency_type IN ('DAILY','WEEKDAYS','WEEKLY_TARGET'))`
+- `weekly_target INTEGER`
+- `weekdays TEXT NOT NULL DEFAULT '[]'` com a lista JSON de dias
+- `valid_from TEXT NOT NULL`
+- `valid_to TEXT` exclusivo; `NULL` indica a configuração vigente
+- `created_at TEXT NOT NULL`
+
+Registra a vigência de cada configuração de frequência. Uma troca de frequência
+encerra a configuração anterior em `valid_from` da nova e abre um novo período,
+sem reescrever o passado. `valid_to` é sempre maior que `valid_from`.
+
+### habit_library
+- `id INTEGER PRIMARY KEY`
+- `category_id INTEGER NOT NULL REFERENCES categories(id)`
+- `name TEXT NOT NULL`
+- `description TEXT`
+- `icon TEXT`
+- `frequency_type TEXT NOT NULL CHECK (frequency_type IN ('DAILY','WEEKDAYS','WEEKLY_TARGET'))`
+- `weekly_target INTEGER`
+- `weekdays TEXT NOT NULL DEFAULT '[]'`
+- `sort_order INTEGER NOT NULL DEFAULT 0`
+- `active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1))`
+
+Sugestões mantidas pelo sistema, populadas por seed na migration `0005`.
 
 ### habit_logs
 - `id INTEGER PRIMARY KEY`
@@ -185,6 +214,9 @@ Criar índices em:
 - `auth_sessions(user_id)`
 - `auth_sessions(expires_at)`
 - `habits(user_id, active)`
+- `habit_schedule(habit_id)`
+- `habit_frequency_history(habit_id, valid_from)`
+- `habit_library(category_id, sort_order)`
 - `habit_logs(user_id, log_date)`
 - `habit_logs(habit_id, log_date)`
 - `points_history(user_id, created_at)`

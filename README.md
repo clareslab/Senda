@@ -41,6 +41,13 @@ sete dias, progresso do dia e estado vazio, além do onboarding inicial gravado
 por `PATCH /api/v1/me`. O calendário mensal e a lista de hábitos dependem da
 Fase 3.
 
+**Fase 3 (Hábitos) implementada.** CRUD de hábitos com isolamento por usuário,
+categorias e biblioteca com seed, frequências `DAILY`, `WEEKDAYS` e
+`WEEKLY_TARGET`, vigência de mudanças de frequência e arquivamento que preserva
+o histórico. O app permite escolher hábitos da biblioteca no onboarding e
+criar, editar e arquivar hábitos pela tela Hoje. Registros diários, pontos e
+notificações dependem das fases seguintes.
+
 O ambiente de staging está publicado em
 `https://habit-app-staging.fvclares.workers.dev`, com D1 próprio, migrations
 aplicadas, secrets instalados e webhook do bot registrado; o botão do menu do

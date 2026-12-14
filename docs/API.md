@@ -26,9 +26,11 @@ Resposta de erro:
 ```
 
 As rotas de hábitos, registros, metas, gamificação e analytics abaixo são o
-contrato de roadmap das fases futuras. Na Fase 2, somente `/live`, `/health`,
-`/auth/session`, `/me` (leitura e atualização do onboarding) e
-`/telegram/webhook` estão implementadas.
+contrato de roadmap das fases futuras. Na Fase 3, estão implementadas `/live`,
+`/health`, `/auth/session`, `/me` (leitura e atualização do onboarding),
+`/telegram/webhook`, `/habits` (CRUD e arquivamento), `/categories` e
+`/habit-library`. As rotas de registros, metas, gamificação e analytics ainda
+não existem.
 
 ## Operação
 
@@ -124,7 +126,37 @@ Regras:
 ## Hábitos
 
 ### `GET /habits`
-Query opcional: `date=YYYY-MM-DD`, `include_archived=false`.
+Query opcional: `include_archived=true` para listar também os hábitos
+arquivados. Retorna apenas os hábitos do usuário autenticado.
+
+```json
+{
+  "success": true,
+  "data": {
+    "habits": [
+      {
+        "id": 12,
+        "name": "Caminhar",
+        "description": "Trinta minutos",
+        "icon": "🚶",
+        "categoryId": 2,
+        "categoryCode": "exercicio",
+        "categoryName": "Exercício",
+        "categoryIcon": "🏋️",
+        "frequencyType": "WEEKDAYS",
+        "weekdays": [1, 3, 5],
+        "weeklyTarget": null,
+        "active": true,
+        "startDate": "2026-12-14",
+        "endDate": null,
+        "createdAt": "2026-12-14T12:00:00.000Z",
+        "updatedAt": "2026-12-14T12:00:00.000Z"
+      }
+    ]
+  },
+  "error": null
+}
+```
 
 ### `POST /habits`
 Body:
@@ -132,8 +164,8 @@ Body:
 {
   "name": "Caminhar",
   "description": null,
+  "icon": "🚶",
   "category_id": 2,
-  "icon": "footprints",
   "frequency_type": "WEEKDAYS",
   "weekdays": [1, 3, 5],
   "weekly_target": null,
@@ -141,17 +173,43 @@ Body:
 }
 ```
 
+Regras:
+- `name` obrigatório (até 80 caracteres); `description` até 280; `icon` até 40.
+- `category_id` obrigatório e precisa existir entre as categorias ativas.
+- `frequency_type` é `DAILY`, `WEEKDAYS` ou `WEEKLY_TARGET`.
+- `weekdays` é obrigatório apenas com `WEEKDAYS` (dias de 1, segunda, a 7,
+  domingo) e `weekly_target` apenas com `WEEKLY_TARGET` (de 1 a 7).
+- `start_date` opcional, padrão o dia local de São Paulo; não pode ser anterior a
+  hoje nem superior a 365 dias.
+- Resposta `201` com o hábito criado.
+
 ### `GET /habits/:id`
-Retorna um hábito pertencente ao usuário autenticado.
+Retorna um hábito pertencente ao usuário autenticado. Hábito de outro usuário
+responde `404 HABIT_NOT_FOUND`.
 
 ### `PATCH /habits/:id`
-Atualiza campos permitidos. Mudança de frequência deve preservar histórico e aplicar a partir de uma data de vigência validada.
+Atualiza campos permitidos: `name`, `description`, `icon`, `category_id` e a
+frequência. Mudança de frequência exige `frequency_type` e a configuração
+correspondente (`weekdays` ou `weekly_target`) e pode usar `effective_from` para
+definir a vigência.
+
+Regras:
+- A frequência antiga é encerrada em `effective_from` e a nova configuração
+  começa na mesma data; o histórico anterior não é reescrito.
+- `effective_from` não pode ser anterior a hoje nem anterior ao início do hábito.
+- Registros de dias anteriores permanecem intactos.
 
 ### `DELETE /habits/:id`
-Arquiva, não apaga definitivamente.
+Arquiva, não apaga definitivamente. Marca `active = false`, define `end_date` com
+a data local e mantém o histórico de frequência e os registros. A operação é
+idempotente.
+
+### `GET /categories`
+Retorna as categorias ativas mantidas pelo sistema.
 
 ### `GET /habit-library`
-Retorna biblioteca categorizada mantida pelo sistema.
+Retorna biblioteca categorizada mantida pelo sistema, com a frequência sugerida
+de cada item.
 
 ## Registros e calendário
 
@@ -261,7 +319,7 @@ Recebe as atualizações do Telegram Bot API (Fase 1). Substitui o prefixo
 - `update_id` é deduplicado no D1 com estados `PROCESSING`, `COMPLETED` e `FAILED`.
 - Uma execução concorrente do mesmo update não repete o envio; uma falha pode ser recuperada na próxima entrega.
 
-## Códigos de erro (Fase 1)
+## Códigos de erro (Fases 1 a 3)
 
 | Código | HTTP | Origem |
 |---|---|---|
@@ -275,6 +333,9 @@ Recebe as atualizações do Telegram Bot API (Fase 1). Substitui o prefixo
 | `FORBIDDEN_ORIGIN` | 403 | Origem fora de `CORS_ALLOWED_ORIGINS` e da `APP_BASE_URL`. |
 | `INVALID_WEBHOOK_SECRET` | 401 | Segredo do webhook do Telegram inválido. |
 | `INVALID_REQUEST` | 400 | Corpo da requisição inválido. |
+| `VALIDATION_ERROR` | 400 | Payload fora das regras de campos aceitos. |
+| `CATEGORY_NOT_FOUND` | 400 | Categoria inexistente ou inativa. |
+| `HABIT_NOT_FOUND` | 404 | Hábito inexistente ou de outro usuário. |
 | `PAYLOAD_TOO_LARGE` | 413 | Atualização do Telegram acima de 100.000 bytes. |
 | `UPDATE_IN_PROGRESS` | 409 | A mesma atualização já está em processamento. |
 | `METHOD_NOT_ALLOWED` | 405 | Método HTTP não suportado na rota. |

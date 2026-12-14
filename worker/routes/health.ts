@@ -7,6 +7,11 @@ const REQUIRED_TABLES = [
   { name: "users", primaryKey: "id" },
   { name: "auth_sessions", primaryKey: "id" },
   { name: "telegram_updates", primaryKey: "update_id" },
+  { name: "habits", primaryKey: "id" },
+  { name: "habit_schedule", primaryKey: "id" },
+  { name: "habit_frequency_history", primaryKey: "id" },
+  { name: "categories", primaryKey: "id" },
+  { name: "habit_library", primaryKey: "id" },
 ] as const;
 
 async function checkDatabaseSchema(env: Env): Promise<void> {
