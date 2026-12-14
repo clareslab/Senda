@@ -7,6 +7,15 @@ import { jsonError } from "./lib/responses";
 import { applyCorsHeaders, isOriginAllowed } from "./middleware/cors";
 import { handleCreateSession, handleRevokeSession } from "./routes/auth";
 import { handleHealth, handleLiveness } from "./routes/health";
+import {
+  handleArchiveHabit,
+  handleCreateHabit,
+  handleGetHabit,
+  handleListCategories,
+  handleListHabitLibrary,
+  handleListHabits,
+  handleUpdateHabit,
+} from "./routes/habits";
 import { handleMe, handleUpdateMe } from "./routes/me";
 import { handleTelegramWebhook } from "./routes/telegramWebhook";
 
@@ -167,6 +176,34 @@ app.patch("/api/v1/me", (context) =>
   handleUpdateMe(context.req.raw, context.env),
 );
 
+app.get("/api/v1/categories", (context) =>
+  handleListCategories(context.req.raw, context.env),
+);
+
+app.get("/api/v1/habit-library", (context) =>
+  handleListHabitLibrary(context.req.raw, context.env),
+);
+
+app.get("/api/v1/habits", (context) =>
+  handleListHabits(context.req.raw, context.env),
+);
+
+app.post("/api/v1/habits", (context) =>
+  handleCreateHabit(context.req.raw, context.env),
+);
+
+app.get("/api/v1/habits/:habitId", (context) =>
+  handleGetHabit(context.req.raw, context.env, context.req.param("habitId")),
+);
+
+app.patch("/api/v1/habits/:habitId", (context) =>
+  handleUpdateHabit(context.req.raw, context.env, context.req.param("habitId")),
+);
+
+app.delete("/api/v1/habits/:habitId", (context) =>
+  handleArchiveHabit(context.req.raw, context.env, context.req.param("habitId")),
+);
+
 app.post("/api/v1/telegram/webhook", (context) =>
   handleTelegramWebhook(context.req.raw, context.env),
 );
@@ -181,4 +218,20 @@ app.on(["POST", "PUT", "DELETE"], "/api/v1/me", () => {
 
 app.on(["GET", "PUT", "PATCH", "DELETE"], "/api/v1/telegram/webhook", () => {
   throw methodNotAllowed("POST");
+});
+
+app.on(["POST", "PUT", "PATCH", "DELETE"], "/api/v1/categories", () => {
+  throw methodNotAllowed("GET");
+});
+
+app.on(["POST", "PUT", "PATCH", "DELETE"], "/api/v1/habit-library", () => {
+  throw methodNotAllowed("GET");
+});
+
+app.on(["PUT", "PATCH", "DELETE"], "/api/v1/habits", () => {
+  throw methodNotAllowed("GET, POST");
+});
+
+app.on(["POST", "PUT", "DELETE"], "/api/v1/habits/:habitId", () => {
+  throw methodNotAllowed("GET, PATCH, DELETE");
 });
