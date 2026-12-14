@@ -24,6 +24,10 @@ import {
   handleListLogs,
   handleUpsertLog,
 } from "./routes/logs";
+import {
+  handleGetNotificationSettings,
+  handleUpdateNotificationSettings,
+} from "./routes/notifications";
 import { handleTelegramWebhook } from "./routes/telegramWebhook";
 
 interface AppVariables {
@@ -223,6 +227,14 @@ app.get("/api/v1/calendar", (context) =>
   handleCalendar(context.req.raw, context.env),
 );
 
+app.get("/api/v1/notifications/settings", (context) =>
+  handleGetNotificationSettings(context.req.raw, context.env),
+);
+
+app.put("/api/v1/notifications/settings", (context) =>
+  handleUpdateNotificationSettings(context.req.raw, context.env),
+);
+
 app.put("/api/v1/habits/:habitId/logs/:date", (context) =>
   handleUpsertLog(
     context.req.raw,
@@ -283,4 +295,8 @@ app.on(["POST", "PUT", "PATCH", "DELETE"], "/api/v1/daily-summary", () => {
 
 app.on(["POST", "PUT", "PATCH", "DELETE"], "/api/v1/calendar", () => {
   throw methodNotAllowed("GET");
+});
+
+app.on(["POST", "PATCH", "DELETE"], "/api/v1/notifications/settings", () => {
+  throw methodNotAllowed("GET, PUT");
 });
