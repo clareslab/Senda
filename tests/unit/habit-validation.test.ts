@@ -122,18 +122,23 @@ describe("validação de criação de hábito", () => {
     expect(invalidBody.ok).toBe(false);
   });
 
-  it("recusa data inicial no passado ou distante demais", () => {
-    const past = parseCreateHabitInput(
-      createBody({ startDate: "2026-12-13" }),
-      TODAY,
-    );
+  it("recusa data inicial distante e anterior à janela de edição", () => {
     const tooFar = parseCreateHabitInput(
       createBody({ startDate: "2028-01-01" }),
       TODAY,
     );
+    const tooOld = parseCreateHabitInput(
+      createBody({ startDate: "2026-12-07" }),
+      TODAY,
+    );
+    const allowed = parseCreateHabitInput(
+      createBody({ startDate: "2026-12-08" }),
+      TODAY,
+    );
 
-    expect(past.ok).toBe(false);
     expect(tooFar.ok).toBe(false);
+    expect(tooOld.ok).toBe(false);
+    expect(allowed.ok).toBe(true);
   });
 });
 

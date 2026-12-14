@@ -17,6 +17,13 @@ import {
   handleUpdateHabit,
 } from "./routes/habits";
 import { handleMe, handleUpdateMe } from "./routes/me";
+import {
+  handleCalendar,
+  handleDailySummary,
+  handleDeleteLog,
+  handleListLogs,
+  handleUpsertLog,
+} from "./routes/logs";
 import { handleTelegramWebhook } from "./routes/telegramWebhook";
 
 interface AppVariables {
@@ -204,6 +211,36 @@ app.delete("/api/v1/habits/:habitId", (context) =>
   handleArchiveHabit(context.req.raw, context.env, context.req.param("habitId")),
 );
 
+app.get("/api/v1/logs", (context) =>
+  handleListLogs(context.req.raw, context.env),
+);
+
+app.get("/api/v1/daily-summary", (context) =>
+  handleDailySummary(context.req.raw, context.env),
+);
+
+app.get("/api/v1/calendar", (context) =>
+  handleCalendar(context.req.raw, context.env),
+);
+
+app.put("/api/v1/habits/:habitId/logs/:date", (context) =>
+  handleUpsertLog(
+    context.req.raw,
+    context.env,
+    context.req.param("habitId"),
+    context.req.param("date"),
+  ),
+);
+
+app.delete("/api/v1/habits/:habitId/logs/:date", (context) =>
+  handleDeleteLog(
+    context.req.raw,
+    context.env,
+    context.req.param("habitId"),
+    context.req.param("date"),
+  ),
+);
+
 app.post("/api/v1/telegram/webhook", (context) =>
   handleTelegramWebhook(context.req.raw, context.env),
 );
@@ -234,4 +271,16 @@ app.on(["PUT", "PATCH", "DELETE"], "/api/v1/habits", () => {
 
 app.on(["POST", "PUT", "DELETE"], "/api/v1/habits/:habitId", () => {
   throw methodNotAllowed("GET, PATCH, DELETE");
+});
+
+app.on(["POST", "PUT", "PATCH", "DELETE"], "/api/v1/logs", () => {
+  throw methodNotAllowed("GET");
+});
+
+app.on(["POST", "PUT", "PATCH", "DELETE"], "/api/v1/daily-summary", () => {
+  throw methodNotAllowed("GET");
+});
+
+app.on(["POST", "PUT", "PATCH", "DELETE"], "/api/v1/calendar", () => {
+  throw methodNotAllowed("GET");
 });

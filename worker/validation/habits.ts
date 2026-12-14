@@ -4,6 +4,7 @@ import type {
   UpdateHabitPayload,
 } from "../../shared/types/habits";
 import { diffDays, isValidIsoDate } from "../../shared/lib/dates";
+import { MAX_RETROACTIVE_DAYS } from "../../shared/lib/logs";
 
 export const MAX_HABIT_NAME_LENGTH = 80;
 export const MAX_HABIT_DESCRIPTION_LENGTH = 280;
@@ -169,8 +170,10 @@ function readStartDate(
     return undefined;
   }
 
-  if (diffDays(todayIso, value) < 0) {
-    errors.push("startDate não pode ser anterior a hoje.");
+  if (diffDays(value, todayIso) > MAX_RETROACTIVE_DAYS) {
+    errors.push(
+      `startDate não pode ser anterior a ${MAX_RETROACTIVE_DAYS} dias.`,
+    );
     return undefined;
   }
 
