@@ -150,6 +150,88 @@ export async function runSmokeChecks({ baseUrl, initData }) {
       body: JSON.stringify({ onboardingCompleted: "sim" }),
     });
 
+    await check("GET /api/v1/categories", 200, "/api/v1/categories", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    const library = await check(
+      "GET /api/v1/habit-library",
+      200,
+      "/api/v1/habit-library",
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+
+    const categories = await check(
+      "GET /api/v1/categories (payload)",
+      200,
+      "/api/v1/categories",
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+
+    const categoryId = categories?.data?.categories?.[0]?.id;
+    const todayIso = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Sao_Paulo",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+
+    if (!categoryId) {
+      failures.push("GET /api/v1/categories não retornou categorias");
+    } else {
+      const habit = await check("POST /api/v1/habits", 201, "/api/v1/habits", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: "Hábito de smoke",
+          categoryId,
+          frequencyType: "DAILY",
+          startDate: todayIso,
+        }),
+      });
+
+      const habitId = habit?.data?.habit?.id;
+
+      if (!habitId) {
+        failures.push("POST /api/v1/habits não retornou o hábito criado");
+      } else {
+        await check("GET /api/v1/habits", 200, "/api/v1/habits", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        await check(
+          "PATCH /api/v1/habits/:id",
+          200,
+          `/api/v1/habits/${habitId}`,
+          {
+            method: "PATCH",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ name: "Hábito de smoke editado" }),
+          },
+        );
+
+        await check(
+          "DELETE /api/v1/habits/:id",
+          200,
+          `/api/v1/habits/${habitId}`,
+          {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        );
+      }
+    }
+
+    if (library?.data?.library?.length === 0) {
+      failures.push("GET /api/v1/habit-library não retornou sugestões");
+    }
+
     await check(
       "DELETE /api/v1/auth/session",
       200,
