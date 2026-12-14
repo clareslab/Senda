@@ -66,7 +66,9 @@ export function App() {
 
       {authState.status === "authenticated" && !isOnboarding ? (
         <>
-          {activeSection === "today" ? <TodayPage /> : null}
+          {activeSection === "today" ? (
+            <TodayPage sessionToken={authState.sessionToken} />
+          ) : null}
           {activeSection === "calendar" ? <CalendarPage /> : null}
           {activeSection === "progress" ? <ProgressPage /> : null}
           {activeSection === "profile" ? (

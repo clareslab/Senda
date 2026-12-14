@@ -11,7 +11,7 @@ import { getInitData } from "../services/telegram";
 
 export type AuthState =
   | { status: "loading" }
-  | { status: "authenticated"; user: AuthenticatedUser }
+  | { status: "authenticated"; user: AuthenticatedUser; sessionToken: string }
   | { status: "error"; code: string; message: string };
 
 export interface AuthenticatedSession {
@@ -50,7 +50,11 @@ export function useAuthenticatedUser(): AuthenticatedSession {
         return fetchAuthenticatedUser(session.token, controller.signal);
       })
       .then((user) => {
-        setState({ status: "authenticated", user });
+        setState({
+          status: "authenticated",
+          user,
+          sessionToken: sessionToken.current as string,
+        });
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") {
@@ -83,7 +87,7 @@ export function useAuthenticatedUser(): AuthenticatedSession {
 
     try {
       const user = await requestOnboardingCompletion(token);
-      setState({ status: "authenticated", user });
+      setState({ status: "authenticated", user, sessionToken: token });
       return true;
     } catch (error: unknown) {
       if (error instanceof ApiRequestError) {

@@ -4,6 +4,13 @@ import type {
   SessionCredentials,
   UpdateProfilePayload,
 } from "../../shared/types/api";
+import type {
+  Category,
+  CreateHabitPayload,
+  Habit,
+  HabitLibraryItem,
+  UpdateHabitPayload,
+} from "../../shared/types/habits";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "/api/v1").replace(
   /\/+$/,
@@ -55,6 +62,71 @@ function isSessionCredentials(value: unknown): value is SessionCredentials {
     SESSION_TOKEN_PATTERN.test(value.token) &&
     typeof value.expiresAt === "string" &&
     !Number.isNaN(Date.parse(value.expiresAt))
+  );
+}
+
+function isCategory(value: unknown): value is Category {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.id === "number" &&
+    typeof value.code === "string" &&
+    typeof value.name === "string" &&
+    isNullableString(value.icon) &&
+    isNullableString(value.description)
+  );
+}
+
+function isHabit(value: unknown): value is Habit {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.id === "number" &&
+    typeof value.name === "string" &&
+    isNullableString(value.description) &&
+    isNullableString(value.icon) &&
+    typeof value.categoryId === "number" &&
+    typeof value.categoryCode === "string" &&
+    typeof value.categoryName === "string" &&
+    isNullableString(value.categoryIcon) &&
+    (value.frequencyType === "DAILY" ||
+      value.frequencyType === "WEEKDAYS" ||
+      value.frequencyType === "WEEKLY_TARGET") &&
+    Array.isArray(value.weekdays) &&
+    value.weekdays.every((day) => typeof day === "number") &&
+    (value.weeklyTarget === null || typeof value.weeklyTarget === "number") &&
+    typeof value.active === "boolean" &&
+    typeof value.startDate === "string" &&
+    isNullableString(value.endDate) &&
+    typeof value.createdAt === "string" &&
+    typeof value.updatedAt === "string"
+  );
+}
+
+function isHabitLibraryItem(value: unknown): value is HabitLibraryItem {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.id === "number" &&
+    typeof value.categoryId === "number" &&
+    typeof value.categoryCode === "string" &&
+    typeof value.categoryName === "string" &&
+    isNullableString(value.categoryIcon) &&
+    typeof value.name === "string" &&
+    isNullableString(value.description) &&
+    isNullableString(value.icon) &&
+    (value.frequencyType === "DAILY" ||
+      value.frequencyType === "WEEKDAYS" ||
+      value.frequencyType === "WEEKLY_TARGET") &&
+    Array.isArray(value.weekdays) &&
+    value.weekdays.every((day) => typeof day === "number") &&
+    (value.weeklyTarget === null || typeof value.weeklyTarget === "number")
   );
 }
 
@@ -180,4 +252,160 @@ export async function completeOnboarding(
   }
 
   return data;
+}
+
+function authHeaders(sessionToken: string): HeadersInit {
+  return { Authorization: `Bearer ${sessionToken}` };
+}
+
+export async function fetchHabits(
+  sessionToken: string,
+  includeArchived = false,
+  signal?: AbortSignal,
+): Promise<Habit[]> {
+  const query = includeArchived ? "?include_archived=true" : "";
+  const data = await requestData(
+    `/habits${query}`,
+    { method: "GET", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !Array.isArray(data.habits)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "A lista de hábitos é inválida.",
+    );
+  }
+
+  if (!data.habits.every(isHabit)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "A lista de hábitos é inválida.",
+    );
+  }
+
+  return data.habits;
+}
+
+export async function fetchCategories(
+  sessionToken: string,
+  signal?: AbortSignal,
+): Promise<Category[]> {
+  const data = await requestData(
+    "/categories",
+    { method: "GET", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !Array.isArray(data.categories)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "A lista de categorias é inválida.",
+    );
+  }
+
+  if (!data.categories.every(isCategory)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "A lista de categorias é inválida.",
+    );
+  }
+
+  return data.categories;
+}
+
+export async function fetchHabitLibrary(
+  sessionToken: string,
+  signal?: AbortSignal,
+): Promise<HabitLibraryItem[]> {
+  const data = await requestData(
+    "/habit-library",
+    { method: "GET", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !Array.isArray(data.library)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "A biblioteca de hábitos é inválida.",
+    );
+  }
+
+  if (!data.library.every(isHabitLibraryItem)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "A biblioteca de hábitos é inválida.",
+    );
+  }
+
+  return data.library;
+}
+
+export async function createHabit(
+  sessionToken: string,
+  payload: CreateHabitPayload,
+  signal?: AbortSignal,
+): Promise<Habit> {
+  const data = await requestData(
+    "/habits",
+    {
+      method: "POST",
+      headers: {
+        ...authHeaders(sessionToken),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+    signal,
+  );
+
+  if (!isRecord(data) || !isHabit(data.habit)) {
+    throw new ApiRequestError("INVALID_RESPONSE", "O hábito é inválido.");
+  }
+
+  return data.habit;
+}
+
+export async function updateHabit(
+  sessionToken: string,
+  habitId: number,
+  payload: UpdateHabitPayload,
+  signal?: AbortSignal,
+): Promise<Habit> {
+  const data = await requestData(
+    `/habits/${habitId}`,
+    {
+      method: "PATCH",
+      headers: {
+        ...authHeaders(sessionToken),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+    signal,
+  );
+
+  if (!isRecord(data) || !isHabit(data.habit)) {
+    throw new ApiRequestError("INVALID_RESPONSE", "O hábito é inválido.");
+  }
+
+  return data.habit;
+}
+
+export async function archiveHabit(
+  sessionToken: string,
+  habitId: number,
+  signal?: AbortSignal,
+): Promise<Habit> {
+  const data = await requestData(
+    `/habits/${habitId}`,
+    { method: "DELETE", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !isHabit(data.habit)) {
+    throw new ApiRequestError("INVALID_RESPONSE", "O hábito é inválido.");
+  }
+
+  return data.habit;
 }
