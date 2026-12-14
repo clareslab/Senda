@@ -350,8 +350,10 @@ As notificações são enviadas por um Cron do Worker a cada cinco minutos
 (`*/5 * * * *`), que processa cada usuário dentro da janela do horário
 configurado no fuso `America/Sao_Paulo`. O envio é idempotente por usuário,
 tipo e data local (`notification_history`), a secundária só é enviada quando
-existem hábitos pendentes no dia e falhas ficam registradas como `FAILED` para
-recuperação.
+existem hábitos pendentes no dia e falhas ficam registradas como `FAILED`.
+Uma falha é recuperada: o registro `FAILED` é reivindicado novamente em até
+30 minutos do horário configurado, com reivindicação atômica no D1. Envios
+`SENT` e `SKIPPED` nunca são repetidos.
 
 ## Gamificação
 

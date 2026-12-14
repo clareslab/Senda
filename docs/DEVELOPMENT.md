@@ -132,6 +132,15 @@ categoria e evolução da pontuação) e a gestão de metas.
 - Staging.
 - Produção.
 
+Status: homologação concluída em staging. As suítes de segurança
+(`tests/integration/security.test.ts`) e de isolamento entre usuários
+(`tests/integration/multi-user.test.ts`) foram adicionadas, a recuperação de
+notificações falhas foi implementada (reenvio em até 30 minutos do horário
+configurado) e o relatório de homologação está em
+[docs/HOMOLOGACAO.md](HOMOLOGACAO.md). A publicação em produção continua
+bloqueada pelos placeholders intencionais de `development` e `production` e
+depende dos recursos reais listados no relatório.
+
 ## 3. Práticas obrigatórias
 
 - TypeScript estrito.
@@ -144,7 +153,7 @@ categoria e evolução da pontuação) e a gestão de metas.
 - Incluir `.env`, tokens e credenciais no `.gitignore`.
 - Fazer commits pequenos e descritivos.
 - Não adicionar dependências sem necessidade.
-- Não iniciar a Fase 8 sem autorização.
+- Não iniciar novas fases sem autorização.
 
 ## 4. Checklist de conclusão por tarefa
 

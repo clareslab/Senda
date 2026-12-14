@@ -22,6 +22,7 @@ Não utilizar Supabase ou Firebase.
 - [Banco de dados](docs/DATABASE.md) — modelo D1 e migrations.
 - [API](docs/API.md) — contratos REST.
 - [Desenvolvimento](docs/DEVELOPMENT.md) — fases, comandos e critérios.
+- [Homologação](docs/HOMOLOGACAO.md) — validação do MVP e pendências de produção.
 - [Prompt inicial do Antigravity](prompts/PHASE-1-FOUNDATION.md).
 
 ## Estado atual
