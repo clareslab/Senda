@@ -243,6 +243,18 @@ sessão, o acesso a `GET /api/v1/me`, a revogação e a rejeição de requisiç�
 segredo de webhook inválido. Nenhum segredo é impresso e nenhuma mensagem é
 enviada ao Telegram.
 
+O smoke usa o usuário de teste `telegram_id 987654321`. Em D1 remoto, remova
+esse usuário ao final do teste, apagando antes as tabelas que referenciam
+`users(id)` sem `ON DELETE CASCADE`:
+
+```bash
+npx wrangler d1 execute habit-app-staging --remote --command \
+  "DELETE FROM points_history WHERE user_id IN (SELECT id FROM users WHERE telegram_id = '987654321');
+   DELETE FROM user_achievements WHERE user_id IN (SELECT id FROM users WHERE telegram_id = '987654321');
+   DELETE FROM habit_logs WHERE user_id IN (SELECT id FROM users WHERE telegram_id = '987654321');
+   DELETE FROM users WHERE telegram_id = '987654321';"
+```
+
 Para validar a entrega dentro do app, publique o Mini App em uma URL HTTPS,
 configure `APP_BASE_URL` e `CORS_ALLOWED_ORIGINS` com essa URL e abra o app
 pelo botão do bot.
@@ -320,7 +332,7 @@ concorrentes.
 - Worker: `habit-app-staging`
 - URL: `https://habit-app-staging.fvclares.workers.dev`
 - D1: `habit-app-staging` (`f5e792cd-0158-46a2-a92c-b0f63dba3864`)
-- Migrations `0001` a `0004` aplicadas.
+- Migrations `0001` a `0008` aplicadas.
 - Secrets `TELEGRAM_BOT_TOKEN` e `TELEGRAM_WEBHOOK_SECRET` instalados.
 - Webhook registrado em `https://habit-app-staging.fvclares.workers.dev/api/v1/telegram/webhook`.
 - Bot: `Verde21bot`, com botão do menu apontando para a URL do Mini App.
