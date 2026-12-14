@@ -45,8 +45,14 @@ Fase 3.
 categorias e biblioteca com seed, frequências `DAILY`, `WEEKDAYS` e
 `WEEKLY_TARGET`, vigência de mudanças de frequência e arquivamento que preserva
 o histórico. O app permite escolher hábitos da biblioteca no onboarding e
-criar, editar e arquivar hábitos pela tela Hoje. Registros diários, pontos e
-notificações dependem das fases seguintes.
+criar, editar e arquivar hábitos pela tela Hoje.
+
+**Fase 4 (Registros) implementada.** Registro diário com upsert por
+`(habit_id, log_date)`, estados derivados (`PENDING`, `DONE`, `NOT_DONE`,
+`UNRECORDED_CLOSED`, `NOT_APPLICABLE`), edição retroativa de hoje e dos seis
+dias anteriores, resumo do dia e calendário do mês. A tela Hoje permite marcar
+e corrigir realizeções; a tela Calendário mostra o progresso diário. Pontos,
+notificações e metas dependem das fases seguintes.
 
 O ambiente de staging está publicado em
 `https://habit-app-staging.fvclares.workers.dev`, com D1 próprio, migrations

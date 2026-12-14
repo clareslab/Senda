@@ -26,11 +26,11 @@ Resposta de erro:
 ```
 
 As rotas de hábitos, registros, metas, gamificação e analytics abaixo são o
-contrato de roadmap das fases futuras. Na Fase 3, estão implementadas `/live`,
+contrato de roadmap das fases futuras. Na Fase 4, estão implementadas `/live`,
 `/health`, `/auth/session`, `/me` (leitura e atualização do onboarding),
-`/telegram/webhook`, `/habits` (CRUD e arquivamento), `/categories` e
-`/habit-library`. As rotas de registros, metas, gamificação e analytics ainda
-não existem.
+`/telegram/webhook`, `/habits` (CRUD e arquivamento), `/categories`,
+`/habit-library`, `/logs`, `/habits/:id/logs/:date`, `/daily-summary` e
+`/calendar`. As rotas de metas, gamificação e analytics ainda não existem.
 
 ## Operação
 
@@ -214,7 +214,29 @@ de cada item.
 ## Registros e calendário
 
 ### `GET /logs?from=YYYY-MM-DD&to=YYYY-MM-DD`
-Consulta registros do usuário dentro do período.
+Consulta registros do usuário dentro do período. Sem parâmetros, retorna os
+últimos 30 dias. O intervalo não pode passar de 366 dias.
+
+```json
+{
+  "success": true,
+  "data": {
+    "logs": [
+      {
+        "habitId": 12,
+        "habitName": "Caminhar",
+        "logDate": "2026-12-14",
+        "status": "DONE",
+        "source": "USER",
+        "updatedAt": "2026-12-14T18:00:00.000Z"
+      }
+    ],
+    "from": "2026-11-14",
+    "to": "2026-12-14"
+  },
+  "error": null
+}
+```
 
 ### `PUT /habits/:id/logs/:date`
 Body:
@@ -227,17 +249,61 @@ ou
 ```
 
 Regras:
-- Verificar propriedade e aplicabilidade do hábito.
-- Permitir hoje e seis dias anteriores.
-- Rejeitar datas futuras.
+- Verificar propriedade e aplicabilidade do hábito na data, considerando a
+  frequência vigente naquele dia.
+- Permitir hoje e seis dias anteriores; datas futuras ou mais antigas
+  respondem `400 LOG_DATE_NOT_EDITABLE`.
+- Rejeitar dias em que o hábito não estava previsto com `400
+  HABIT_NOT_APPLICABLE`.
 - Upsert usando unicidade `(habit_id, log_date)`.
-- Executar avaliação de eventos pontuáveis sem duplicidade.
+- Resposta `200` com `{ "status": ..., "state": ... }`, sendo `state` o estado
+  diário derivado.
+
+### `DELETE /habits/:id/logs/:date`
+Remove o registro do dia. O estado volta ao valor derivado (pendente, encerrado
+sem registro ou não previsto).
 
 ### `GET /calendar?from=YYYY-MM-DD&to=YYYY-MM-DD`
-Retorna estado e progresso diário para o intervalo.
+Retorna estado e progresso diário para o intervalo. Sem parâmetros, retorna o
+mês corrente. Cada dia traz `completed`, `scheduled`, `percentage` e
+`isComplete`.
 
 ### `GET /daily-summary?date=YYYY-MM-DD`
-Retorna hábitos previstos, estados e progresso.
+Retorna hábitos previstos, estados e progresso do dia. Sem parâmetro, usa a
+data local de São Paulo.
+
+```json
+{
+  "success": true,
+  "data": {
+    "date": "2026-12-14",
+    "habits": [
+      {
+        "habitId": 12,
+        "name": "Caminhar",
+        "icon": "🚶",
+        "categoryId": 2,
+        "frequencyType": "DAILY",
+        "state": "DONE",
+        "logStatus": "DONE",
+        "canEdit": true
+      }
+    ],
+    "progress": {
+      "completed": 1,
+      "scheduled": 2,
+      "percentage": 50,
+      "isComplete": false,
+      "isEmpty": false
+    }
+  },
+  "error": null
+}
+```
+
+Estados derivados: `PENDING` (sem registro, dia aberto), `DONE`, `NOT_DONE`,
+`UNRECORDED_CLOSED` (dia encerrado sem registro) e `NOT_APPLICABLE` (hábito não
+previsto na data).
 
 ## Notificações
 
@@ -319,7 +385,7 @@ Recebe as atualizações do Telegram Bot API (Fase 1). Substitui o prefixo
 - `update_id` é deduplicado no D1 com estados `PROCESSING`, `COMPLETED` e `FAILED`.
 - Uma execução concorrente do mesmo update não repete o envio; uma falha pode ser recuperada na próxima entrega.
 
-## Códigos de erro (Fases 1 a 3)
+## Códigos de erro (Fases 1 a 4)
 
 | Código | HTTP | Origem |
 |---|---|---|
@@ -333,9 +399,11 @@ Recebe as atualizações do Telegram Bot API (Fase 1). Substitui o prefixo
 | `FORBIDDEN_ORIGIN` | 403 | Origem fora de `CORS_ALLOWED_ORIGINS` e da `APP_BASE_URL`. |
 | `INVALID_WEBHOOK_SECRET` | 401 | Segredo do webhook do Telegram inválido. |
 | `INVALID_REQUEST` | 400 | Corpo da requisição inválido. |
-| `VALIDATION_ERROR` | 400 | Payload fora das regras de campos aceitos. |
+| `VALIDATION_ERROR` | 400 | Payload ou intervalo fora das regras aceitas. |
 | `CATEGORY_NOT_FOUND` | 400 | Categoria inexistente ou inativa. |
 | `HABIT_NOT_FOUND` | 404 | Hábito inexistente ou de outro usuário. |
+| `LOG_DATE_NOT_EDITABLE` | 400 | Data fora da janela de hoje e seis dias anteriores. |
+| `HABIT_NOT_APPLICABLE` | 400 | Hábito não previsto na data do registro. |
 | `PAYLOAD_TOO_LARGE` | 413 | Atualização do Telegram acima de 100.000 bytes. |
 | `UPDATE_IN_PROGRESS` | 409 | A mesma atualização já está em processamento. |
 | `METHOD_NOT_ALLOWED` | 405 | Método HTTP não suportado na rota. |

@@ -68,6 +68,16 @@ permite criar, editar e arquivar hábitos.
 - Edição retroativa.
 - Encerramento diário.
 
+Status: implementada. A migration `0006_create_habit_logs.sql` cria
+`habit_logs` com unicidade por `(habit_id, log_date)`. A API implementa
+`PUT/DELETE /api/v1/habits/:id/logs/:date`, `GET /api/v1/logs`,
+`GET /api/v1/daily-summary` e `GET /api/v1/calendar`. Os estados diários são
+derivados do registro, da programação vigente e do encerramento do dia local
+(`PENDING`, `DONE`, `NOT_DONE`, `UNRECORDED_CLOSED` e `NOT_APPLICABLE`), sem
+gravar linhas artificiais para pendências. Registros aceitam apenas hoje e os
+seis dias anteriores. No app, a tela Hoje permite marcar e corrigir realizeções
+e a tela Calendário mostra o progresso do mês.
+
 ### Fase 5 — Notificações
 - Preferências.
 - Cron.
@@ -104,7 +114,7 @@ permite criar, editar e arquivar hábitos.
 - Incluir `.env`, tokens e credenciais no `.gitignore`.
 - Fazer commits pequenos e descritivos.
 - Não adicionar dependências sem necessidade.
-- Não iniciar a Fase 4 sem autorização.
+- Não iniciar a Fase 5 sem autorização.
 
 ## 4. Checklist de conclusão por tarefa
 

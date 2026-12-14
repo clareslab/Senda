@@ -225,6 +225,66 @@ export async function runSmokeChecks({ baseUrl, initData }) {
             headers: { Authorization: `Bearer ${token}` },
           },
         );
+
+        const logHabit = await check(
+          "POST /api/v1/habits (para registro)",
+          201,
+          "/api/v1/habits",
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              name: "Hábito de registro",
+              categoryId,
+              frequencyType: "DAILY",
+              startDate: todayIso,
+            }),
+          },
+        );
+
+        const logHabitId = logHabit?.data?.habit?.id;
+
+        if (!logHabitId) {
+          failures.push("POST /api/v1/habits não retornou o hábito de registro");
+        } else {
+          await check(
+            "PUT /api/v1/habits/:id/logs/:date",
+            200,
+            `/api/v1/habits/${logHabitId}/logs/${todayIso}`,
+            {
+              method: "PUT",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ status: "DONE" }),
+            },
+          );
+
+          await check("GET /api/v1/daily-summary", 200, "/api/v1/daily-summary", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+
+          await check(
+            "GET /api/v1/calendar",
+            200,
+            "/api/v1/calendar",
+            { headers: { Authorization: `Bearer ${token}` } },
+          );
+
+          await check(
+            "DELETE /api/v1/habits/:id/logs/:date",
+            200,
+            `/api/v1/habits/${logHabitId}/logs/${todayIso}`,
+            {
+              method: "DELETE",
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
+        }
       }
     }
 
