@@ -332,6 +332,94 @@ export async function runSmokeChecks({ baseUrl, initData }) {
       headers: { Authorization: `Bearer ${token}` },
     });
 
+    await check("GET /api/v1/goals", 200, "/api/v1/goals", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    const goal = await check("POST /api/v1/goals", 201, "/api/v1/goals", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        title: "Meta de smoke",
+        goalType: "WEEKLY",
+        habitId: null,
+        targetValue: 3,
+        metric: "COMPLETIONS",
+        periodStart: todayIso,
+        periodEnd: todayIso,
+      }),
+    });
+
+    const goalId = goal?.data?.goal?.id;
+
+    if (!goalId) {
+      failures.push("POST /api/v1/goals não retornou a meta criada");
+    } else {
+      await check("PATCH /api/v1/goals/:id", 200, `/api/v1/goals/${goalId}`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ title: "Meta de smoke ajustada" }),
+      });
+
+      await check(
+        "DELETE /api/v1/goals/:id",
+        200,
+        `/api/v1/goals/${goalId}`,
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+    }
+
+    await check(
+      "GET /api/v1/analytics/overview",
+      200,
+      "/api/v1/analytics/overview?period=week",
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+
+    await check(
+      "GET /api/v1/analytics/daily",
+      200,
+      "/api/v1/analytics/daily",
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+
+    await check(
+      "GET /api/v1/analytics/habits",
+      200,
+      "/api/v1/analytics/habits",
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+
+    await check(
+      "GET /api/v1/analytics/categories",
+      200,
+      "/api/v1/analytics/categories",
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+
+    await check(
+      "GET /api/v1/analytics/weekly",
+      200,
+      "/api/v1/analytics/weekly",
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+
+    await check(
+      "GET /api/v1/analytics/monthly",
+      200,
+      "/api/v1/analytics/monthly",
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+
     if (library?.data?.library?.length === 0) {
       failures.push("GET /api/v1/habit-library não retornou sugestões");
     }

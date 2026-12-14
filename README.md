@@ -10,7 +10,7 @@ Aplicativo multiusuário de acompanhamento de hábitos, acessível pelo Telegram
 - Banco: Cloudflare D1
 - Agendamento: Cloudflare Cron Triggers (Fase 5)
 - Integração: Telegram Bot API e Telegram Web Apps
-- Gráficos: Recharts (Fase 7)
+- Gráficos: Recharts (Fase 7, instalada)
 - Versionamento: GitHub — `clareslab/Senda`
 
 Não utilizar Supabase ou Firebase.
@@ -65,7 +65,13 @@ nova sequência de 7 dias, `+200` a cada nova sequência de 30 dias), níveis do
 PRD (Iniciante a Mestre dos Hábitos), sequência atual e recorde, e conquistas
 de primeiro hábito, primeiro dia completo e primeira semana completa. A aba
 Evolução mostra nível, pontos, sequências, conquistas e o histórico recente.
-Metas e indicadores dependem das fases seguintes.
+
+**Fase 7 (Metas e analytics) implementada.** Metas individuais, semanais e
+mensais com objetivo, progresso, percentual, período e status (em andamento,
+concluída, não atingida e encerrada), preservadas no histórico. Indicadores por
+período (semana, mês e histórico), por hábito e por categoria, com cinco
+gráficos na aba Evolução: evolução diária, consistência semanal, desempenho por
+hábito, desempenho por categoria e evolução da pontuação.
 
 O ambiente de staging está publicado em
 `https://habit-app-staging.fvclares.workers.dev`, com D1 próprio, migrations

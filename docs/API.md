@@ -26,13 +26,13 @@ Resposta de erro:
 ```
 
 As rotas de hábitos, registros, metas, gamificação e analytics abaixo são o
-contrato de roadmap das fases futuras. Na Fase 6, estão implementadas `/live`,
+contrato de roadmap das fases futuras. Na Fase 7, estão implementadas `/live`,
 `/health`, `/auth/session`, `/me` (leitura e atualização do onboarding),
 `/telegram/webhook`, `/habits` (CRUD e arquivamento), `/categories`,
 `/habit-library`, `/logs`, `/habits/:id/logs/:date`, `/daily-summary`,
 `/calendar`, `/notifications/settings`, `/gamification/summary`,
-`/gamification/history` e `/achievements`. As rotas de metas e analytics ainda
-não existem.
+`/gamification/history`, `/achievements`, `/goals` (CRUD) e `/analytics`
+(overview, daily, habits, categories, weekly e monthly).
 
 ## Operação
 
@@ -443,6 +443,42 @@ Retorna conquistas disponíveis e desbloqueadas.
 ### `GET /goals`
 Lista metas do usuário.
 
+```json
+{
+  "success": true,
+  "data": {
+    "goals": [
+      {
+        "id": 1,
+        "title": "Caminhar três vezes",
+        "goalType": "HABIT",
+        "habitId": 12,
+        "targetValue": 3,
+        "metric": "COMPLETIONS",
+        "periodStart": "2026-12-14",
+        "periodEnd": "2026-12-20",
+        "active": true,
+        "progress": 1,
+        "percentage": 33,
+        "status": "IN_PROGRESS",
+        "createdAt": "2026-12-14T13:20:00.000Z",
+        "updatedAt": "2026-12-14T13:20:00.000Z"
+      }
+    ]
+  },
+  "error": null
+}
+```
+
+Regras:
+- `goalType`: `HABIT` (individual, exige `habitId`), `WEEKLY` ou `MONTHLY`.
+- `metric`: `COMPLETIONS` (realizações), `COMPLETE_DAYS` (dias completos) ou
+  `PERCENTAGE` (consistência).
+- `status`: `IN_PROGRESS`, `COMPLETED`, `NOT_ACHIEVED` ou `CLOSED`.
+- O progresso considera apenas o intervalo até hoje; dias futuros não
+  reduzem o percentual.
+- Metas encerradas continuam na listagem.
+
 ### `POST /goals`
 Body:
 ```json
@@ -457,11 +493,25 @@ Body:
 }
 ```
 
+Regras:
+- `title` obrigatório (até 80 caracteres).
+- `targetValue` inteiro positivo; no máximo 100 quando `metric` é
+  `PERCENTAGE`.
+- `periodStart` e `periodEnd` são datas `YYYY-MM-DD`; o período não pode estar
+  no passado.
+- Duração máxima do período: 7 dias para `WEEKLY`, 31 dias para `MONTHLY` e
+  366 dias para `HABIT`.
+- `habitId` deve pertencer ao usuário.
+
 ### `PATCH /goals/:id`
-Atualiza meta pertencente ao usuário.
+Atualiza meta pertencente ao usuário. Aceita `title`, `habitId`, `targetValue`,
+`metric`, `periodStart` e `periodEnd`. O `goalType` não pode ser alterado
+depois da criação. Ao validar o período atualizado, metas com período já
+encerrado continuam editáveis.
 
 ### `DELETE /goals/:id`
-Encerra ou arquiva a meta, preservando histórico.
+Encerra ou arquiva a meta, preservando histórico. A meta passa a ter
+`active: false` e `status: "CLOSED"`.
 
 ## Analytics
 
@@ -471,6 +521,48 @@ Encerra ou arquiva a meta, preservando histórico.
 - `GET /analytics/categories?from=...&to=...`
 - `GET /analytics/weekly?from=...&to=...`
 - `GET /analytics/monthly?from=...&to=...`
+
+### `GET /analytics/overview`
+Retorna os indicadores do período escolhido (`week` = semana atual, `month` =
+mês atual, `all` = desde o primeiro hábito) somados à pontuação e às
+sequências.
+
+```json
+{
+  "success": true,
+  "data": {
+    "overview": {
+      "period": "week",
+      "from": "2026-12-14",
+      "to": "2026-12-14",
+      "totalCompletions": 3,
+      "totalScheduled": 5,
+      "completeDays": 2,
+      "consistency": 60,
+      "activeDays": 5,
+      "points": 30,
+      "level": 1,
+      "levelName": "Iniciante",
+      "currentStreak": 2,
+      "bestStreak": 4
+    }
+  },
+  "error": null
+}
+```
+
+### Demais visões de analytics
+- `daily`: uma linha por dia com `completed`, `scheduled`, `percentage` e
+  `isComplete`.
+- `habits`: uma linha por hábito com realizações, previsto e percentual.
+- `categories`: uma linha por categoria com realizações, previsto e percentual.
+- `weekly` e `monthly`: agregam o período em semanas (segunda a domingo) e em
+  meses, com realizações, dias completos, previsto e percentual.
+
+Regras:
+- O intervalo padrão é dos últimos 30 dias e não pode passar de 366 dias.
+- `from` não pode ser posterior a `to`.
+- Percentuais consideram apenas os dias em que o hábito estava previsto.
 
 ## Endpoints internos
 
@@ -489,7 +581,7 @@ Recebe as atualizações do Telegram Bot API (Fase 1). Substitui o prefixo
 - `update_id` é deduplicado no D1 com estados `PROCESSING`, `COMPLETED` e `FAILED`.
 - Uma execução concorrente do mesmo update não repete o envio; uma falha pode ser recuperada na próxima entrega.
 
-## Códigos de erro (Fases 1 a 6)
+## Códigos de erro (Fases 1 a 7)
 
 | Código | HTTP | Origem |
 |---|---|---|
@@ -506,6 +598,7 @@ Recebe as atualizações do Telegram Bot API (Fase 1). Substitui o prefixo
 | `VALIDATION_ERROR` | 400 | Payload ou intervalo fora das regras aceitas. |
 | `CATEGORY_NOT_FOUND` | 400 | Categoria inexistente ou inativa. |
 | `HABIT_NOT_FOUND` | 404 | Hábito inexistente ou de outro usuário. |
+| `GOAL_NOT_FOUND` | 404 | Meta inexistente ou de outro usuário. |
 | `LOG_DATE_NOT_EDITABLE` | 400 | Data fora da janela de hoje e seis dias anteriores. |
 | `HABIT_NOT_APPLICABLE` | 400 | Hábito não previsto na data do registro. |
 | `PAYLOAD_TOO_LARGE` | 413 | Atualização do Telegram acima de 100.000 bytes. |

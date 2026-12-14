@@ -1,16 +1,16 @@
 # Modelo de dados — Cloudflare D1
 
-> **Escopo das Fases 1 a 6:** as migrations `0001_create_users.sql`,
+> **Escopo das Fases 1 a 7:** as migrations `0001_create_users.sql`,
 > `0002_create_auth_sessions.sql`, `0003_create_telegram_updates.sql`,
 > `0004_enforce_user_flags.sql`, `0005_create_habits.sql`,
-> `0006_create_habit_logs.sql`, `0007_create_notification_settings.sql` e
-> `0008_create_gamification.sql` criam `users`, `auth_sessions`,
-> `telegram_updates`, `categories`, `habits`, `habit_schedule`,
-> `habit_frequency_history`, `habit_library`, `habit_logs`,
+> `0006_create_habit_logs.sql`, `0007_create_notification_settings.sql`,
+> `0008_create_gamification.sql` e `0009_create_goals.sql` criam `users`,
+> `auth_sessions`, `telegram_updates`, `categories`, `habits`,
+> `habit_schedule`, `habit_frequency_history`, `habit_library`, `habit_logs`,
 > `notification_settings`, `notification_history`, `points_history`,
-> `achievements` e `user_achievements`. As demais tabelas deste documento
-> serão criadas em migrations versionadas nas fases seguintes, sem
-> antecipação de colunas.
+> `achievements`, `user_achievements` e `goals`. A tabela `user_settings`
+> ainda será criada em migration versionada na fase seguinte, sem antecipação
+> de colunas.
 
 ## Convenções
 

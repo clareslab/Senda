@@ -116,6 +116,16 @@ histórico recente.
 - Indicadores.
 - Gráficos.
 
+Status: implementada. A migration `0009_create_goals.sql` cria `goals`, com
+metas individuais (`HABIT`), semanais (`WEEKLY`) e mensais (`MONTHLY`) e
+indicadores de realizações, dias completos ou consistência. A API implementa
+`GET/POST /api/v1/goals`, `PATCH /api/v1/goals/:id` e
+`DELETE /api/v1/goals/:id` (encerra sem apagar o histórico) e os endpoints
+`/api/v1/analytics/overview|daily|habits|categories|weekly|monthly`. No app, a
+aba Evolução mostra nível, pontos, sequências, indicadores por período, cinco
+gráficos (evolução diária, consistência semanal, desempenho por hábito e por
+categoria e evolução da pontuação) e a gestão de metas.
+
 ### Fase 8 — Homologação
 - Testes completos.
 - Segurança.
@@ -134,7 +144,7 @@ histórico recente.
 - Incluir `.env`, tokens e credenciais no `.gitignore`.
 - Fazer commits pequenos e descritivos.
 - Não adicionar dependências sem necessidade.
-- Não iniciar a Fase 7 sem autorização.
+- Não iniciar a Fase 8 sem autorização.
 
 ## 4. Checklist de conclusão por tarefa
 
@@ -332,7 +342,7 @@ concorrentes.
 - Worker: `habit-app-staging`
 - URL: `https://habit-app-staging.fvclares.workers.dev`
 - D1: `habit-app-staging` (`f5e792cd-0158-46a2-a92c-b0f63dba3864`)
-- Migrations `0001` a `0008` aplicadas.
+- Migrations `0001` a `0009` aplicadas.
 - Secrets `TELEGRAM_BOT_TOKEN` e `TELEGRAM_WEBHOOK_SECRET` instalados.
 - Webhook registrado em `https://habit-app-staging.fvclares.workers.dev/api/v1/telegram/webhook`.
 - Bot: `Verde21bot`, com botão do menu apontando para a URL do Mini App.
