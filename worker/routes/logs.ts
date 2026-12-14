@@ -3,6 +3,7 @@ import { getTodayIso, isValidIsoDate } from "../../shared/lib/dates";
 import { ApiError } from "../lib/errors";
 import { jsonSuccess } from "../lib/responses";
 import { requireSessionIdentity } from "../middleware/auth";
+import { evaluateGamificationEvents } from "../services/gamification";
 import {
   deleteLog,
   getCalendar,
@@ -75,13 +76,25 @@ export async function handleUpsertLog(
     );
   }
 
+  const habitIdValue = parseHabitId(habitId);
+  const dateIso = parseLogDate(date);
+  const todayIso = getTodayIso();
   const result = await upsertLog(
     env.DB,
     user.id,
-    parseHabitId(habitId),
-    parseLogDate(date),
+    habitIdValue,
+    dateIso,
     status,
-    getTodayIso(),
+    todayIso,
+  );
+
+  await evaluateGamificationEvents(
+    env.DB,
+    user.id,
+    habitIdValue,
+    dateIso,
+    status,
+    todayIso,
   );
 
   return jsonSuccess(result, { headers: NO_STORE_HEADERS });

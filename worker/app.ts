@@ -16,6 +16,11 @@ import {
   handleListHabits,
   handleUpdateHabit,
 } from "./routes/habits";
+import {
+  handleGamificationSummary,
+  handleListAchievements,
+  handlePointsHistory,
+} from "./routes/gamification";
 import { handleMe, handleUpdateMe } from "./routes/me";
 import {
   handleCalendar,
@@ -235,6 +240,18 @@ app.put("/api/v1/notifications/settings", (context) =>
   handleUpdateNotificationSettings(context.req.raw, context.env),
 );
 
+app.get("/api/v1/gamification/summary", (context) =>
+  handleGamificationSummary(context.req.raw, context.env),
+);
+
+app.get("/api/v1/gamification/history", (context) =>
+  handlePointsHistory(context.req.raw, context.env),
+);
+
+app.get("/api/v1/achievements", (context) =>
+  handleListAchievements(context.req.raw, context.env),
+);
+
 app.put("/api/v1/habits/:habitId/logs/:date", (context) =>
   handleUpsertLog(
     context.req.raw,
@@ -299,4 +316,16 @@ app.on(["POST", "PUT", "PATCH", "DELETE"], "/api/v1/calendar", () => {
 
 app.on(["POST", "PATCH", "DELETE"], "/api/v1/notifications/settings", () => {
   throw methodNotAllowed("GET, PUT");
+});
+
+app.on(["POST", "PUT", "PATCH", "DELETE"], "/api/v1/gamification/summary", () => {
+  throw methodNotAllowed("GET");
+});
+
+app.on(["POST", "PUT", "PATCH", "DELETE"], "/api/v1/gamification/history", () => {
+  throw methodNotAllowed("GET");
+});
+
+app.on(["POST", "PUT", "PATCH", "DELETE"], "/api/v1/achievements", () => {
+  throw methodNotAllowed("GET");
 });
