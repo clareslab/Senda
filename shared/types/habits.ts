@@ -81,3 +81,38 @@ export interface UpdateHabitPayload {
   weeklyTarget?: number | null;
   effectiveFrom?: string;
 }
+
+export type LogStatus = "DONE" | "NOT_DONE";
+
+export interface DailyHabitState {
+  habitId: number;
+  name: string;
+  icon: string | null;
+  categoryId: number;
+  frequencyType: HabitFrequencyType;
+  state: HabitDailyState;
+  logStatus: LogStatus | null;
+  canEdit: boolean;
+}
+
+export interface DailyProgress {
+  completed: number;
+  scheduled: number;
+  percentage: number;
+  isComplete: boolean;
+  isEmpty: boolean;
+}
+
+export interface DailySummary {
+  date: string;
+  habits: DailyHabitState[];
+  progress: DailyProgress;
+}
+
+export interface CalendarDay {
+  date: string;
+  completed: number;
+  scheduled: number;
+  percentage: number;
+  isComplete: boolean;
+}

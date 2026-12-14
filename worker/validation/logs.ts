@@ -1,4 +1,3 @@
-import type { HabitDailyState, HabitFrequencyType } from "../../shared/types/habits";
 import type { LogStatus } from "../../shared/lib/logs";
 import {
   addDays,
@@ -97,36 +96,4 @@ export function getWeekRange(dateIso: string): DateRange {
     from: getWeekStartIso(dateIso),
     to: dateIso,
   };
-}
-
-export interface DailyHabitState {
-  habitId: number;
-  name: string;
-  icon: string | null;
-  categoryId: number;
-  frequencyType: HabitFrequencyType;
-  state: HabitDailyState;
-  logStatus: LogStatus | null;
-  canEdit: boolean;
-}
-
-export interface DailyProgress {
-  completed: number;
-  scheduled: number;
-  percentage: number;
-  isComplete: boolean;
-}
-
-export interface DailySummary {
-  date: string;
-  habits: DailyHabitState[];
-  progress: DailyProgress;
-}
-
-export interface CalendarDay {
-  date: string;
-  completed: number;
-  scheduled: number;
-  percentage: number;
-  isComplete: boolean;
 }

@@ -1,4 +1,10 @@
 import type {
+  CalendarDay,
+  DailyHabitState,
+  DailyProgress,
+  DailySummary,
+} from "../../shared/types/habits";
+import type {
   Habit,
   HabitDailyState,
   HabitFrequencyType,
@@ -18,12 +24,6 @@ import {
 } from "../../shared/lib/dates";
 import { ApiError } from "../lib/errors";
 import { listHabits } from "./habits";
-import type {
-  CalendarDay,
-  DailyHabitState,
-  DailyProgress,
-  DailySummary,
-} from "../validation/logs";
 
 interface LogRow {
   id: number;
@@ -390,6 +390,7 @@ function buildDailySummary(
         ? Math.round((completed / scheduled.length) * 100)
         : 0,
     isComplete: scheduled.length > 0 && completed === scheduled.length,
+    isEmpty: scheduled.length === 0,
   };
 
   return { date: dateIso, habits: dayHabits, progress };

@@ -5,10 +5,13 @@ import type {
   UpdateProfilePayload,
 } from "../../shared/types/api";
 import type {
+  CalendarDay,
   Category,
   CreateHabitPayload,
+  DailySummary,
   Habit,
   HabitLibraryItem,
+  LogStatus,
   UpdateHabitPayload,
 } from "../../shared/types/habits";
 
@@ -408,4 +411,94 @@ export async function archiveHabit(
   }
 
   return data.habit;
+}
+
+function isDailySummary(value: unknown): value is DailySummary {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.date === "string" &&
+    Array.isArray(value.habits) &&
+    isRecord(value.progress) &&
+    typeof value.progress.completed === "number" &&
+    typeof value.progress.scheduled === "number" &&
+    typeof value.progress.percentage === "number" &&
+    typeof value.progress.isComplete === "boolean"
+  );
+}
+
+export async function fetchDailySummary(
+  sessionToken: string,
+  dateIso: string,
+  signal?: AbortSignal,
+): Promise<DailySummary> {
+  const data = await requestData(
+    `/daily-summary?date=${encodeURIComponent(dateIso)}`,
+    { method: "GET", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isDailySummary(data)) {
+    throw new ApiRequestError(
+      "INVALID_RESPONSE",
+      "O resumo do dia é inválido.",
+    );
+  }
+
+  return data;
+}
+
+export async function putHabitLog(
+  sessionToken: string,
+  habitId: number,
+  dateIso: string,
+  status: LogStatus,
+  signal?: AbortSignal,
+): Promise<void> {
+  await requestData(
+    `/habits/${habitId}/logs/${encodeURIComponent(dateIso)}`,
+    {
+      method: "PUT",
+      headers: {
+        ...authHeaders(sessionToken),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ status }),
+    },
+    signal,
+  );
+}
+
+export async function deleteHabitLog(
+  sessionToken: string,
+  habitId: number,
+  dateIso: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  await requestData(
+    `/habits/${habitId}/logs/${encodeURIComponent(dateIso)}`,
+    { method: "DELETE", headers: authHeaders(sessionToken) },
+    signal,
+  );
+}
+
+export async function fetchCalendar(
+  sessionToken: string,
+  fromIso: string,
+  toIso: string,
+  signal?: AbortSignal,
+): Promise<CalendarDay[]> {
+  const data = await requestData(
+    `/calendar?from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}`,
+    { method: "GET", headers: authHeaders(sessionToken) },
+    signal,
+  );
+
+  if (!isRecord(data) || !Array.isArray(data.days)) {
+    throw new ApiRequestError("INVALID_RESPONSE", "O calendário é inválido.");
+  }
+
+  return data.days as CalendarDay[];
 }

@@ -1,7 +1,6 @@
 import { useState } from "react";
 
 import type { Habit } from "../../shared/types/habits";
-import { getHabitStateForDate } from "../../shared/lib/habits";
 import { HabitEditor } from "../components/HabitEditor";
 import { HabitList } from "../components/HabitList";
 import { WeekStrip } from "../components/WeekStrip";
@@ -12,34 +11,26 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { ProgressBar } from "../components/ui/ProgressBar";
 import { SectionTitle } from "../components/ui/SectionTitle";
 import { buildWeekStrip, formatLongDate, getTodayIso } from "../lib/dates";
-import { countCompleted, countScheduled } from "../lib/habitStates";
-import { calculateProgress, formatProgressLabel } from "../lib/progress";
+import { formatProgressLabel } from "../lib/progress";
 import type { HabitsContext } from "../hooks/useHabits";
+import { useDailySummary } from "../hooks/useDailySummary";
 
 interface TodayPageProps {
   habitsState: HabitsContext;
+  sessionToken: string | null;
 }
 
-export function TodayPage({ habitsState }: TodayPageProps) {
+export function TodayPage({ habitsState, sessionToken }: TodayPageProps) {
   const [selectedIso, setSelectedIso] = useState(getTodayIso());
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
+  const dailyState = useDailySummary(sessionToken, selectedIso);
   const days = buildWeekStrip(getTodayIso());
   const selectedDay = days.find((day) => day.iso === selectedIso);
-
-  const dayHabits = habitsState.habits.map((habit) => ({
-    id: habit.id,
-    name: habit.name,
-    icon: habit.icon,
-    state: getHabitStateForDate(habit, selectedIso),
-  }));
-  const scheduledHabits = dayHabits.filter(
-    (habit) => habit.state !== "NOT_APPLICABLE",
-  );
-  const progress = calculateProgress(
-    countCompleted(scheduledHabits),
-    countScheduled(scheduledHabits),
-  );
+  const summary = dailyState.summary;
+  const scheduledHabits =
+    summary?.habits.filter((habit) => habit.state !== "NOT_APPLICABLE") ?? [];
+  const isPast = selectedIso < getTodayIso();
 
   function openCreate() {
     setEditingHabit(null);
@@ -68,32 +59,47 @@ export function TodayPage({ habitsState }: TodayPageProps) {
         />
         <div className="mt-4 flex flex-col gap-2">
           <ProgressBar
-            percentage={progress.percentage}
-            label={formatProgressLabel(progress)}
-            tone={progress.isComplete ? "success" : "accent"}
+            percentage={summary?.progress.percentage ?? 0}
+            label={
+              summary
+                ? formatProgressLabel(summary.progress)
+                : "Carregando progresso"
+            }
+            tone={summary?.progress.isComplete ? "success" : "accent"}
           />
           <div className="flex items-center justify-between text-sm">
             <span className="text-content-muted">
-              {formatProgressLabel(progress)}
+              {summary
+                ? formatProgressLabel(summary.progress)
+                : "Carregando..."}
             </span>
             <span className="font-semibold text-content">
-              {progress.percentage}%
+              {summary?.progress.percentage ?? 0}%
             </span>
           </div>
         </div>
+        {isPast ? (
+          <p className="mt-3 text-xs text-content-muted">
+            Você pode corrigir este dia e os cinco anteriores.
+          </p>
+        ) : null}
       </Card>
 
-      {habitsState.status === "loading" ? (
-        <p className="text-sm text-content-muted">Carregando seus hábitos...</p>
+      {dailyState.status === "loading" ? (
+        <p className="text-sm text-content-muted">Carregando o dia...</p>
       ) : null}
 
-      {habitsState.status === "error" ? (
+      {dailyState.status === "error" ? (
         <EmptyState
           icon="⚠️"
-          title="Não foi possível carregar seus hábitos"
-          description={habitsState.errorMessage ?? "Tente novamente em instantes."}
+          title="Não foi possível carregar o dia"
+          description={dailyState.errorMessage ?? "Tente novamente em instantes."}
           action={
-            <Button type="button" variant="secondary" onClick={() => void habitsState.reload()}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => void dailyState.reload()}
+            >
               Tentar novamente
             </Button>
           }
@@ -126,7 +132,17 @@ export function TodayPage({ habitsState }: TodayPageProps) {
           />
 
           {scheduledHabits.length > 0 ? (
-            <HabitList habits={scheduledHabits} onSelect={openEdit} />
+            <HabitList
+              habits={scheduledHabits}
+              pendingHabitId={dailyState.pendingHabitId}
+              onSelect={openEdit}
+              onMark={(habitId, status) => {
+                void dailyState.mark(habitId, status);
+              }}
+              onClear={(habitId) => {
+                void dailyState.clear(habitId);
+              }}
+            />
           ) : (
             <EmptyState
               icon="🗓️"
