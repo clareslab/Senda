@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
+import { addDays } from "../../shared/lib/dates";
 import worker from "../../worker/index";
 import { apiRequest, createTestEnv, createTestSession } from "../helpers/env";
 import { buildInitData, TEST_BOT_TOKEN } from "../helpers/telegram";
@@ -194,6 +195,7 @@ describe("API de hábitos", () => {
       data: { habit: HabitPayload };
     };
     const habitId = payload.data.habit.id;
+    const startDate = payload.data.habit.startDate;
 
     const response = await worker.fetch(
       apiRequest(`/api/v1/habits/${habitId}`, {
@@ -203,7 +205,7 @@ describe("API de hábitos", () => {
           name: "Correr",
           frequencyType: "WEEKLY_TARGET",
           weeklyTarget: 3,
-          effectiveFrom: "2026-12-14",
+          effectiveFrom: startDate,
         },
       }),
       testEnv,
@@ -238,15 +240,66 @@ describe("API de hábitos", () => {
         valid_to: string | null;
       }>();
 
+    expect(history.results).toHaveLength(1);
+    expect(history.results[0]).toMatchObject({
+      frequency_type: "WEEKLY_TARGET",
+      weekly_target: 3,
+      valid_from: startDate,
+      valid_to: null,
+    });
+  });
+
+  it("encerra a frequência anterior quando a vigência começa depois", async () => {
+    const sessionToken = await sessionFor(3013);
+    const created = await createHabit(sessionToken, {
+      name: "Ler",
+      categoryId: 1,
+      frequencyType: "DAILY",
+    });
+    const payload = (await created.json()) as {
+      data: { habit: HabitPayload };
+    };
+    const habitId = payload.data.habit.id;
+    const effectiveFrom = addDays(payload.data.habit.startDate, 1);
+
+    const response = await worker.fetch(
+      apiRequest(`/api/v1/habits/${habitId}`, {
+        method: "PATCH",
+        sessionToken,
+        body: {
+          frequencyType: "WEEKDAYS",
+          weekdays: [2, 4],
+          effectiveFrom,
+        },
+      }),
+      testEnv,
+    );
+
+    expect(response.status).toBe(200);
+
+    const db = (env as unknown as { DB: D1Database }).DB;
+    const history = await db
+      .prepare(
+        `SELECT frequency_type, valid_from, valid_to
+         FROM habit_frequency_history
+         WHERE habit_id = ?
+         ORDER BY id`,
+      )
+      .bind(habitId)
+      .all<{
+        frequency_type: string;
+        valid_from: string;
+        valid_to: string | null;
+      }>();
+
     expect(history.results).toHaveLength(2);
     expect(history.results[0]).toMatchObject({
       frequency_type: "DAILY",
-      valid_to: "2026-12-14",
+      valid_to: effectiveFrom,
     });
     expect(history.results[1]).toMatchObject({
-      frequency_type: "WEEKLY_TARGET",
-      weekly_target: 3,
-      valid_from: "2026-12-14",
+      frequency_type: "WEEKDAYS",
+      valid_from: effectiveFrom,
       valid_to: null,
     });
   });
