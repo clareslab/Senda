@@ -7,6 +7,7 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { SectionTitle } from "../components/ui/SectionTitle";
 import { useNotificationSettings } from "../hooks/useNotificationSettings";
+import { applyNotificationDraft } from "../lib/notificationDraft";
 
 interface ProfilePageProps {
   user: AuthenticatedUser;
@@ -97,12 +98,9 @@ export function ProfilePage({
                 aria-label="Ativar lembrete principal"
                 onClick={() =>
                   setDraft((current) =>
-                    current
-                      ? {
-                          ...current,
-                          primaryEnabled: !current.primaryEnabled,
-                        }
-                      : current,
+                    applyNotificationDraft(current, notifications.settings, {
+                      primaryEnabled: !settings.primaryEnabled,
+                    }),
                   )
                 }
                 className={`relative h-7 w-12 rounded-full transition-colors ${settings.primaryEnabled ? "bg-accent" : "bg-surface-elevated"}`}
@@ -120,9 +118,9 @@ export function ProfilePage({
                 value={settings.primaryTime}
                 onChange={(event) =>
                   setDraft((current) =>
-                    current
-                      ? { ...current, primaryTime: event.target.value }
-                      : current,
+                    applyNotificationDraft(current, notifications.settings, {
+                      primaryTime: event.target.value,
+                    }),
                   )
                 }
                 className="min-h-11 rounded-control border border-border/60 bg-surface-elevated px-3 text-sm text-content outline-none focus:border-accent"
@@ -145,12 +143,9 @@ export function ProfilePage({
                 aria-label="Ativar lembrete secundário"
                 onClick={() =>
                   setDraft((current) =>
-                    current
-                      ? {
-                          ...current,
-                          secondaryEnabled: !current.secondaryEnabled,
-                        }
-                      : current,
+                    applyNotificationDraft(current, notifications.settings, {
+                      secondaryEnabled: !settings.secondaryEnabled,
+                    }),
                   )
                 }
                 className={`relative h-7 w-12 rounded-full transition-colors ${settings.secondaryEnabled ? "bg-accent" : "bg-surface-elevated"}`}
@@ -168,9 +163,9 @@ export function ProfilePage({
                 value={settings.secondaryTime}
                 onChange={(event) =>
                   setDraft((current) =>
-                    current
-                      ? { ...current, secondaryTime: event.target.value }
-                      : current,
+                    applyNotificationDraft(current, notifications.settings, {
+                      secondaryTime: event.target.value,
+                    }),
                   )
                 }
                 className="min-h-11 rounded-control border border-border/60 bg-surface-elevated px-3 text-sm text-content outline-none focus:border-accent"
