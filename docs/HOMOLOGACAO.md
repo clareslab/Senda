@@ -7,7 +7,7 @@ validação manual no Telegram e o que ainda bloqueia o ambiente de produção.
 Ambientes validados: `staging`
 (`https://habit-app-staging.fvclares.workers.dev`, D1 `habit-app-staging`) e
 `production` (`https://habit-app-production.fvclares.workers.dev`, D1
-`habit-app-production`), ambos com migrations `0001` a `0009`.
+`habit-app-production`), ambos com migrations `0001` a `0010`.
 
 ## 1. Execução da verificação
 
@@ -18,8 +18,8 @@ npm run verify
 O comando executa, em ordem: lint, typecheck, verificação de segredos, build,
 testes (Vitest + Node) e verificação do bundle. Estado atual na homologação:
 
-- 279 testes Vitest em 30 arquivos.
-- 18 testes Node em 5 arquivos.
+- 293 testes Vitest em 31 arquivos.
+- 21 testes Node em 6 arquivos.
 - Build do frontend e do Worker sem erros.
 
 Smoke contra o ambiente publicado:
@@ -47,7 +47,7 @@ sessão e webhook do Telegram. Depois da execução, o usuário de smoke
 | 7 | Ausência de registro diferente de não realização | `tests/unit/log-states.test.ts` (`UNRECORDED_CLOSED` é estado derivado) | Validado |
 | 8 | Consulta do calendário | `tests/integration/logs-api.test.ts`, `tests/unit/calendar-grid.test.ts` | Validado |
 | 9 | Limite de edição do histórico | `tests/integration/logs-api.test.ts` (`LOG_DATE_NOT_EDITABLE`) | Validado |
-| 10 | Notificações enviadas corretamente | `tests/integration/notification-routine.test.ts`, `tests/integration/notification-recovery.test.ts` | Validado em staging e produção (envio real depende de conversa privada aberta com o bot) |
+| 10 | Notificações enviadas corretamente | `tests/integration/notification-routine.test.ts`, `tests/integration/notification-recovery.test.ts`, `tests/node/notification-cron.test.mjs` | Validado em staging e produção (envio real depende de conversa privada aberta com o bot) |
 | 11 | Pontos e níveis calculados | `tests/unit/gamification.test.ts`, `tests/integration/gamification-api.test.ts` | Validado |
 | 12 | Conquistas desbloqueadas corretamente | `tests/integration/gamification-api.test.ts` | Validado |
 | 13 | Sequências calculadas corretamente | `tests/unit/gamification.test.ts` | Validado |
@@ -65,9 +65,9 @@ sessão e webhook do Telegram. Depois da execução, o usuário de smoke
 | Integração | `tests/integration/*` | Worker real com D1 em memória e migrations aplicadas |
 | Segurança | `tests/integration/security.test.ts` | Autenticação obrigatória, token inválido, origem não permitida, cabeçalhos de segurança, método não permitido, payload grande, `initData` adulterado e expirado, tentativas de injeção |
 | Multiusuário | `tests/integration/multi-user.test.ts` | Hábitos, registros, metas, pontos, indicadores e preferências isolados por usuário |
-| Notificações | `tests/integration/notification-routine.test.ts`, `tests/integration/notification-recovery.test.ts` | Horário principal e secundário, usuário sem pendências, desativação, falha de envio, reexecução do Cron e recuperação em até 30 minutos |
+| Notificações | `tests/integration/notification-routine.test.ts`, `tests/integration/notification-recovery.test.ts`, `tests/unit/notification-schedule.test.ts`, `tests/unit/notification-settings.test.ts`, `tests/node/notification-cron.test.mjs` | Horários padronizados, slots do Cron, usuário sem pendências, desativação, falha de envio, reexecução do Cron e recuperação em até 30 minutos |
 | Recuperação | `tests/integration/notification-recovery.test.ts` | Falha do Telegram vira `FAILED` e é reenviada na janela de recuperação; fora da janela o histórico é preservado |
-| Deploy e configuração | `tests/node/deploy-config.test.mjs`, `tests/node/deploy-scripts.test.mjs`, `tests/node/static-security.test.mjs`, `tests/node/design-system.test.mjs`, `tests/node/smoke-local.test.mjs` | Preflight, placeholders, segredos no bundle e contrato do smoke |
+| Deploy e configuração | `tests/node/deploy-config.test.mjs`, `tests/node/deploy-scripts.test.mjs`, `tests/node/static-security.test.mjs`, `tests/node/design-system.test.mjs`, `tests/node/notification-cron.test.mjs`, `tests/node/smoke-local.test.mjs` | Preflight, placeholders, segredos no bundle, cobertura dos slots no cron e contrato do smoke |
 
 ## 4. Decisões registradas na homologação
 
@@ -85,6 +85,13 @@ sessão e webhook do Telegram. Depois da execução, o usuário de smoke
    para registros e para a data inicial de um hábito.
 4. **Indicadores.** Dias futuros não entram no previsto dos percentuais e dias
    sem hábitos previstos não quebram sequências.
+5. **Horários padronizados de notificação.** Os lembretes passam a oferecer
+   apenas `08:00`, `14:00`, `20:00` e `22:00`, com principal em `20:00` e
+   secundário em `08:00` por padrão. O Cron deixa de rodar a cada cinco
+   minutos: ele dispara apenas nas horas dos slots e, fora delas, a rotina
+   encerra sem consultar o banco. Dentro da janela, apenas os usuários do
+   horário atual são selecionados. A janela de recuperação de 30 minutos foi
+   preservada pelas execuções de 5 em 5 minutos dentro de cada slot.
 
 ## 5. Publicação em produção
 
@@ -96,7 +103,7 @@ Publicação executada em 14/12/2026:
 | URL | `https://habit-app-production.fvclares.workers.dev` |
 | Versão | `524dfc83-e810-4b9c-bac1-12e5e6770ef2` |
 | D1 | `habit-app-production` (`acc76318-52e8-46ff-b64d-d4bc2a3a487c`, região WEUR) |
-| Migrations | `0001` a `0009` aplicadas |
+| Migrations | `0001` a `0010` aplicadas |
 | Secrets | `TELEGRAM_BOT_TOKEN` e `TELEGRAM_WEBHOOK_SECRET` instalados |
 | Webhook | `https://habit-app-production.fvclares.workers.dev/api/v1/telegram/webhook` |
 | Bot | `Verde21bot`, botão do menu apontando para a URL de produção |
@@ -104,7 +111,7 @@ Publicação executada em 14/12/2026:
 
 O ambiente `development` também foi publicado
 (`https://habit-app-development.fvclares.workers.dev`, D1
-`habit-app-development` com migrations `0001` a `0009` e secrets próprios).
+`habit-app-development` com migrations `0001` a `0010` e secrets próprios).
 
 Decisões da publicação:
 

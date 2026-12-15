@@ -8,9 +8,11 @@
 > `auth_sessions`, `telegram_updates`, `categories`, `habits`,
 > `habit_schedule`, `habit_frequency_history`, `habit_library`, `habit_logs`,
 > `notification_settings`, `notification_history`, `points_history`,
-> `achievements`, `user_achievements` e `goals`. A tabela `user_settings`
-> ainda será criada em migration versionada na fase seguinte, sem antecipação
-> de colunas.
+> `achievements`, `user_achievements` e `goals`. A migration
+> `0010_restrict_notification_times.sql` restringe os horários de notificação
+> aos quatro valores padronizados e cria os índices de consulta por horário. A
+> tabela `user_settings` ainda será criada em migration versionada na fase
+> seguinte, sem antecipação de colunas.
 
 ## Convenções
 
@@ -182,6 +184,13 @@ Conquistas iniciais seedadas: `first_habit_done`, `first_complete_day` e
 - `secondary_time TEXT NOT NULL DEFAULT '20:00'`
 - `created_at TEXT NOT NULL`
 - `updated_at TEXT NOT NULL`
+- Horários restritos a `08:00`, `14:00`, `20:00` e `22:00` por triggers
+  (`0010_restrict_notification_times.sql`).
+- Índices `idx_notification_settings_primary_time` e
+  `idx_notification_settings_secondary_time` para a seleção do slot atual.
+- Os padrões gravados pelo backend são principal `20:00` e secundária `08:00`;
+  o `DEFAULT` da tabela permanece o valor histórico e é normalizado pela
+  migration `0010` quando o horário salvo não pertence ao conjunto permitido.
 
 ### notification_history
 - `id INTEGER PRIMARY KEY`

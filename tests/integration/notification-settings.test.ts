@@ -29,9 +29,9 @@ describe("API de preferências de notificação", () => {
       data: {
         settings: {
           primaryEnabled: true,
-          primaryTime: "08:00",
+          primaryTime: "20:00",
           secondaryEnabled: true,
-          secondaryTime: "20:00",
+          secondaryTime: "08:00",
         },
       },
     });
@@ -46,9 +46,9 @@ describe("API de preferências de notificação", () => {
         sessionToken,
         body: {
           primaryEnabled: true,
-          primaryTime: "07:30",
+          primaryTime: "14:00",
           secondaryEnabled: false,
-          secondaryTime: "20:00",
+          secondaryTime: "08:00",
         },
       }),
       testEnv,
@@ -65,7 +65,7 @@ describe("API de preferências de notificação", () => {
       data: {
         settings: {
           primaryEnabled: true,
-          primaryTime: "07:30",
+          primaryTime: "14:00",
           secondaryEnabled: false,
         },
       },
@@ -80,9 +80,9 @@ describe("API de preferências de notificação", () => {
         sessionToken,
         body: {
           primaryEnabled: true,
-          primaryTime: "09:00",
+          primaryTime: "14:00",
           secondaryEnabled: true,
-          secondaryTime: "09:00",
+          secondaryTime: "14:00",
         },
       }),
       testEnv,
@@ -95,8 +95,26 @@ describe("API de preferências de notificação", () => {
     });
   });
 
-  it("recusa horário inválido", async () => {
+  it("recusa horário fora dos horários padronizados", async () => {
     const sessionToken = await sessionFor(5004);
+    const response = await worker.fetch(
+      apiRequest("/api/v1/notifications/settings", {
+        method: "PUT",
+        sessionToken,
+        body: { primaryTime: "07:30" },
+      }),
+      testEnv,
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      success: false,
+      error: { code: "VALIDATION_ERROR" },
+    });
+  });
+
+  it("recusa horário inválido", async () => {
+    const sessionToken = await sessionFor(5007);
     const response = await worker.fetch(
       apiRequest("/api/v1/notifications/settings", {
         method: "PUT",
@@ -117,7 +135,7 @@ describe("API de preferências de notificação", () => {
       apiRequest("/api/v1/notifications/settings", {
         method: "PUT",
         sessionToken: sessionA,
-        body: { primaryTime: "06:15" },
+        body: { primaryTime: "22:00" },
       }),
       testEnv,
     );
@@ -128,7 +146,7 @@ describe("API de preferências de notificação", () => {
     );
 
     await expect(response.json()).resolves.toMatchObject({
-      data: { settings: { primaryTime: "08:00" } },
+      data: { settings: { primaryTime: "20:00" } },
     });
   });
 

@@ -89,6 +89,12 @@ O MVP utiliza fuso fixo para todos os usuários. Não depender do fuso do navega
 
 Cuidado com horário de verão e conversões: usar biblioteca ou APIs de data com suporte a IANA timezone. Cron deve consultar o horário local de cada usuário e não assumir que um único disparo UTC corresponde ao mesmo horário local em todas as datas.
 
+No MVP, os lembretes usam quatro horários fixos (`08:00`, `14:00`, `20:00` e
+`22:00` no fuso `America/Sao_Paulo`). O Cron é disparado nas horas UTC que
+correspondem a esses horários (nas duas possibilidades de offset, `UTC-3` e
+`UTC-2`) e a rotina sempre recalcula o horário local antes de agir: disparos
+fora dos slots terminam sem consultar o banco.
+
 ## 7. Processamento agendado
 
 Usar Cron Trigger para:

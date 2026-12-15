@@ -9,7 +9,7 @@ describe("preferências de notificação", () => {
   it("aceita atualização parcial válida", () => {
     const result = parseNotificationSettingsPatch({
       primaryEnabled: false,
-      secondaryTime: "21:30",
+      secondaryTime: "22:00",
     });
 
     expect(result.ok).toBe(true);
@@ -17,7 +17,7 @@ describe("preferências de notificação", () => {
     if (result.ok) {
       expect(result.value).toEqual({
         primaryEnabled: false,
-        secondaryTime: "21:30",
+        secondaryTime: "22:00",
       });
     }
   });
@@ -38,6 +38,17 @@ describe("preferências de notificação", () => {
     expect(outOfRange.ok).toBe(false);
   });
 
+  it("recusa horário válido fora dos horários padronizados", () => {
+    const result = parseNotificationSettingsPatch({ primaryTime: "09:30" });
+
+    expect(result.ok).toBe(false);
+
+    if (!result.ok) {
+      expect(result.errors.join(" ")).toContain("08:00");
+      expect(result.errors.join(" ")).toContain("22:00");
+    }
+  });
+
   it("recusa tipos inválidos", () => {
     const result = parseNotificationSettingsPatch({
       primaryEnabled: "sim",
@@ -49,9 +60,9 @@ describe("preferências de notificação", () => {
   it("recusa horários iguais quando ambos estão ativos", () => {
     const result = validateMergedSettings({
       primaryEnabled: true,
-      primaryTime: "08:00",
+      primaryTime: "20:00",
       secondaryEnabled: true,
-      secondaryTime: "08:00",
+      secondaryTime: "20:00",
     });
 
     expect(result.ok).toBe(false);
@@ -60,9 +71,9 @@ describe("preferências de notificação", () => {
   it("aceita horários iguais quando a secundária está desativada", () => {
     const result = validateMergedSettings({
       primaryEnabled: true,
-      primaryTime: "08:00",
+      primaryTime: "20:00",
       secondaryEnabled: false,
-      secondaryTime: "08:00",
+      secondaryTime: "20:00",
     });
 
     expect(result.ok).toBe(true);

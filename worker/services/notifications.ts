@@ -3,6 +3,10 @@ import type {
   NotificationSettingsPatch,
   NotificationType,
 } from "../../shared/types/notifications";
+import {
+  DEFAULT_PRIMARY_NOTIFICATION_TIME,
+  DEFAULT_SECONDARY_NOTIFICATION_TIME,
+} from "../../shared/lib/notifications";
 import { ApiError } from "../lib/errors";
 
 interface SettingsRow {
@@ -38,9 +42,9 @@ const SETTINGS_COLUMNS = `
 
 export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   primaryEnabled: true,
-  primaryTime: "08:00",
+  primaryTime: DEFAULT_PRIMARY_NOTIFICATION_TIME,
   secondaryEnabled: true,
-  secondaryTime: "20:00",
+  secondaryTime: DEFAULT_SECONDARY_NOTIFICATION_TIME,
 };
 
 function toSettings(row: SettingsRow): NotificationSettings {
@@ -138,6 +142,7 @@ export async function updateNotificationSettings(
 
 export async function listNotificationTargets(
   db: D1Database,
+  slot: string,
 ): Promise<NotificationTarget[]> {
   const rows = await db
     .prepare(
@@ -149,8 +154,10 @@ export async function listNotificationTargets(
          s.secondary_enabled,
          s.secondary_time
        FROM notification_settings s
-       JOIN users u ON u.id = s.user_id`,
+       JOIN users u ON u.id = s.user_id
+       WHERE s.primary_time = ? OR s.secondary_time = ?`,
     )
+    .bind(slot, slot)
     .all<TargetRow>();
 
   return rows.results.map((row) => ({

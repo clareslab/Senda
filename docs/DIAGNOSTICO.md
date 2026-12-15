@@ -28,16 +28,16 @@ calculado a partir da agenda do hábito e do fechamento do dia local.
 
 O MVP completo (8 fases) está implementado, testado e publicado em três
 ambientes (`development`, `staging`, `production`). O gate de qualidade é
-`npm run verify` (lint + typecheck + scan de segredos + build + 279 testes
-Vitest + 18 testes Node + scan do bundle) e ele roda automaticamente antes de
+`npm run verify` (lint + typecheck + scan de segredos + build + 293 testes
+Vitest + 21 testes Node + scan do bundle) e ele roda automaticamente antes de
 qualquer deploy.
 
 | Dimensão | Estado |
 |---|---|
 | Escopo funcional (8 fases) | 100% implementado |
-| Cobertura de teste | 297 testes (279 Vitest + 18 Node) em 35 arquivos |
+| Cobertura de teste | 314 testes (293 Vitest + 21 Node) em 37 arquivos |
 | Ambientes publicados | 3 (development, staging, production) |
-| Migrations D1 | 9 (`0001` a `0009`), aplicadas nos 3 ambientes |
+| Migrations D1 | 10 (`0001` a `0010`), aplicadas nos 3 ambientes |
 | Rotas de API | 34 combinações método+rota (25 caminhos) + 17 handlers de método não permitido |
 | Bundle do frontend | 757,89 kB minificado (215,56 kB gzip) em um único chunk |
 | Segredos versionados | 0 (scan automático em working tree + histórico Git) |
@@ -108,9 +108,11 @@ Níveis: Iniciante (0), Consistente (300), Disciplinado (800), Determinado
 `goalType` é imutável após a criação; `DELETE` arquiva (`active = false`) sem
 apagar histórico.
 
-**Notificações**: lembrete principal (padrão 08:00) e secundário (padrão
-20:00), ambos no fuso local. A secundária só é enviada se houver hábitos
-pendentes (caso contrário fica `SKIPPED`).
+**Notificações**: quatro horários fixos (`08:00`, `14:00`, `20:00`, `22:00`)
+com lembrete principal em `20:00` e secundário em `08:00` por padrão. O Cron
+dispara apenas nas horas dos slots e, fora delas, a rotina encerra sem tocar o
+banco. A secundária só é enviada se houver hábitos pendentes (caso contrário
+fica `SKIPPED`).
 
 ---
 
@@ -120,10 +122,10 @@ pendentes (caso contrário fica `SKIPPED`).
 Telegram (Mini App)
    │  initData (HMAC do Telegram) + session token (Bearer, 30 min)
    ▼
-Cloudflare Worker (Hono)  ──── Cron 5 min ────►  rotina de notificações
+Cloudflare Worker (Hono)  ──── Cron por slot ────►  rotina de notificações
    │  rotas / middleware / serviços / validações
    ▼
-Cloudflare D1 (SQLite)  ◄── migrations versionadas (0001..0009)
+Cloudflare D1 (SQLite)  ◄── migrations versionadas (0001..0010)
 ```
 
 Decisões estruturais:
@@ -184,10 +186,21 @@ Decisões estruturais:
 
 ### 3.3 Rotina agendada e notificações
 
-- Cron `*/5 * * * *` na base, em staging e em produção. O handler executa a
-  rotina via `context.waitUntil` e absorve rejeições (`worker/index.ts:14-22`).
+- Cron `0,5,10,15,20,25 0,1,10,11,16,17,22,23 * * *` na base, em staging e em
+  produção (48 execuções/dia por ambiente, contra 288 do agendamento `*/5`).
+  As horas UTC cobrem os quatro slots nos offsets `UTC-3` e `UTC-2`; o
+  handler executa a rotina via `context.waitUntil` e absorve rejeições
+  (`worker/index.ts:14-22`).
 - Janela de disparo: do minuto-alvo até, exclusivo, +30 min; slot nominal de
-  5 min (`shared/lib/notifications.ts:42-73`).
+  5 min (`shared/lib/notifications.ts`).
+- **Saída antecipada**: a rotina calcula o slot ativo a partir do horário local
+  (`getActiveNotificationSlot`); fora das janelas ela retorna sem executar
+  nenhuma consulta ao D1.
+- **Consulta filtrada**: dentro da janela, `listNotificationTargets(db, slot)`
+  seleciona apenas usuários cujo `primary_time` ou `secondary_time` é o slot
+  atual (índices `idx_notification_settings_primary_time` e
+  `idx_notification_settings_secondary_time`), em vez de varrer a tabela
+  inteira a cada execução.
 - Idempotência: `UNIQUE(user_id, notification_type, notification_date)` em
   `notification_history`. Estados: `PENDING` → `SENT` / `FAILED` / `SKIPPED`.
 - Recuperação (correção da Fase 8): quando o registro único já existe, o código
@@ -435,7 +448,7 @@ Maiores arquivos isolados: `src/services/api.ts` (951),
 | Gráficos | Recharts | 3.11.3 |
 | Backend | Hono (Cloudflare Workers) | 5.0.2 |
 | Banco | Cloudflare D1 (SQLite) | — |
-| Agendamento | Cron Triggers (`*/5 * * * *`) | — |
+| Agendamento | Cron Triggers (slots dos lembretes) | — |
 | Telegram | Bot API + Web Apps | — |
 | Testes | Vitest + `@cloudflare/vitest-pool` (plugin) | 5.1.2 / 1.11.3 |
 | Testes Node | `node:test` (nativo) | Node 24 |
@@ -462,7 +475,7 @@ npm run dev              # Vite em http://localhost:5173
 npm run dev:worker       # build + wrangler dev em http://localhost:8787
 npm run db:migrate:local # migrations no D1 local
 npm test                 # vitest run + node --test
-npm run test:node        # apenas os 5 arquivos node:test
+npm run test:node        # apenas os 6 arquivos node:test
 npm run typecheck        # 3 projetos tsc
 npm run build            # dist/
 npm run lint             # eslint
@@ -486,7 +499,7 @@ npm run deploy:<env>     # development | staging | production
 | `tests/node` (`node:test`) | 5 | 18 | Preflight de deploy, scripts de deploy/migração, tokens do design system, headers/scanners de segurança, utilitários do smoke |
 | **Total** | **35** | **297** | — |
 
-Detalhe: 279 testes Vitest (30 arquivos) + 18 testes Node (5 arquivos).
+Detalhe: 293 testes Vitest (31 arquivos) + 21 testes Node (6 arquivos).
 
 ### 8.1 Suítes de segurança e isolamento (Fase 8)
 
@@ -606,7 +619,7 @@ D1 remoto ao final de cada execução.
 | 2 — Interface | Design system, navegação, tela Hoje, calendário horizontal, responsividade | Tokens mapeados em `--tg-theme-*`, onboarding, `PATCH /me` | — |
 | 3 — Hábitos | CRUD, biblioteca, categorias, frequências, arquivamento | 8 categorias + 15 sugestões, vigência de frequência, arquivamento sem perda de histórico | `0005` |
 | 4 — Registros | Estados, logs, calendário, edição retroativa, encerramento diário | Upsert por `(habit_id, log_date)`, estados derivados, janela de 7 dias | `0006` |
-| 5 — Notificações | Preferências, cron, Bot API, idempotência, histórico | 2 lembretes configuráveis, rotina de 5 min, `notification_history` | `0007` |
+| 5 — Notificações | Preferências, cron, Bot API, idempotência, histórico | 2 lembretes configuráveis em 4 horários fixos, rotina por slot, `notification_history` | `0007`, `0010` |
 | 6 — Gamificação | Ledger, pontos, níveis, sequências, conquistas | +10/+20/+50/+200, 6 níveis, 3 conquistas, idempotência por chave | `0008` |
 | 7 — Metas e analytics | Metas, indicadores, gráficos | CRUD de metas, 6 endpoints de analytics, 5 gráficos Recharts | `0009` |
 | 8 — Homologação | Testes completos, segurança, staging, produção | 17 testes de segurança, 4 de multiusuário, 4 de recuperação, recuperação de `FAILED` em 30 min, relatório | — |
@@ -746,7 +759,7 @@ mais provavelmente geram análise de valor:
 8. **Segurança** — conferir se algum caminho de escrita aceita `user_id` do
    cliente (não deve) e se a rotina de notificações pode enviar para o usuário
    errado (o `user_id` vem do join com `users`, não do payload do Telegram).
-9. **Cobertura** — 297 testes automatizados, mas 0 testes de componente React.
+9. **Cobertura** — 314 testes automatizados, mas 0 testes de componente React.
    Listar as regressões de UI que isso deixa passar.
 10. **Operação** — 3 ambientes com o mesmo bot/token; plano de rotação de
     segredo e de restauração do webhook de staging.

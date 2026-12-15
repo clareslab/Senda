@@ -1,10 +1,6 @@
 import type { Env } from "./env";
 import type { NotificationType } from "../shared/types/notifications";
-import {
-  getLocalDateTime,
-  isNotificationRetryWindow,
-  matchesNotificationSlot,
-} from "../shared/lib/notifications";
+import { getActiveNotificationSlot, getLocalDateTime } from "../shared/lib/notifications";
 import { getDailySummary } from "./services/logs";
 import {
   claimNotification,
@@ -26,20 +22,14 @@ export interface RoutineResult {
   failed: number;
 }
 
-function isDue(configuredTime: string, currentMinutes: number): boolean {
-  return (
-    matchesNotificationSlot(configuredTime, currentMinutes) ||
-    isNotificationRetryWindow(configuredTime, currentMinutes)
-  );
-}
-
 function buildMessage(
   type: NotificationType,
   pendingCount: number,
-): string {  if (type === "PRIMARY") {
+): string {
+  if (type === "PRIMARY") {
     return pendingCount > 0
-      ? `Bom dia! Você tem ${pendingCount} hábito(s) para hoje. Abra o Habit App para registrar.`
-      : "Bom dia! Confira sua lista de hábitos no Habit App.";
+      ? `Você tem ${pendingCount} hábito(s) para hoje. Abra o Habit App para registrar.`
+      : "Confira sua lista de hábitos no Habit App.";
   }
 
   return pendingCount > 0
@@ -59,27 +49,24 @@ export async function runNotificationRoutine(
     skipped: 0,
     failed: 0,
   };
-  const targets = await listNotificationTargets(env.DB);
+  const slot = getActiveNotificationSlot(local.minutes);
+
+  if (!slot) {
+    return result;
+  }
+
+  const targets = await listNotificationTargets(env.DB, slot);
 
   for (const target of targets) {
     const dueTypes: NotificationType[] = [];
 
-    if (
-      target.settings.primaryEnabled &&
-      isDue(
-        target.settings.primaryTime,
-        local.minutes,
-      )
-    ) {
+    if (target.settings.primaryEnabled && target.settings.primaryTime === slot) {
       dueTypes.push("PRIMARY");
     }
 
     if (
       target.settings.secondaryEnabled &&
-      isDue(
-        target.settings.secondaryTime,
-        local.minutes,
-      )
+      target.settings.secondaryTime === slot
     ) {
       dueTypes.push("SECONDARY");
     }

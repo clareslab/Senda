@@ -2,6 +2,10 @@ import type {
   NotificationSettings,
   NotificationSettingsPatch,
 } from "../../shared/types/notifications";
+import {
+  isAllowedNotificationTime,
+  NOTIFICATION_SLOTS,
+} from "../../shared/lib/notifications";
 
 export const TIME_PATTERN = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
@@ -43,6 +47,13 @@ function readTime(
 
   if (typeof value !== "string" || !TIME_PATTERN.test(value)) {
     errors.push(`${field} deve usar o formato HH:MM.`);
+    return undefined;
+  }
+
+  if (!isAllowedNotificationTime(value)) {
+    errors.push(
+      `${field} deve ser um dos horários disponíveis: ${NOTIFICATION_SLOTS.join(", ")}.`,
+    );
     return undefined;
   }
 

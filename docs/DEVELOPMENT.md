@@ -85,13 +85,19 @@ e a tela Calendário mostra o progresso do mês.
 - Idempotência e histórico.
 
 Status: implementada. A migration `0007_create_notification_settings.sql` cria
-`notification_settings` e `notification_history`. A API implementa
-`GET/PUT /api/v1/notifications/settings` com validação de formato `HH:MM` e
-bloqueio de horários iguais quando as duas notificações estão ativas. O Worker
-processa os envios em um Cron de cinco minutos (`*/5 * * * *`), no fuso
-`America/Sao_Paulo`, com reivindicação idempotente por usuário, tipo e data,
-descartando a secundária quando não há hábitos pendentes. No app, as
-preferências ficam na tela Perfil.
+`notification_settings` e `notification_history`, e a migration
+`0010_restrict_notification_times.sql` restringe os horários ao conjunto
+padronizado `08:00`, `14:00`, `20:00` e `22:00` (triggers de validação,
+normalização dos registros existentes e índices por horário). A API implementa
+`GET/PUT /api/v1/notifications/settings` com validação do conjunto de horários
+e bloqueio de horários iguais quando as duas notificações estão ativas. O
+Worker processa os envios em um Cron restrito aos slots
+(`0,5,10,15,20,25 0,1,10,11,16,17,22,23 * * *` em UTC), no fuso
+`America/Sao_Paulo`: fora das janelas a rotina encerra sem consultar o banco e,
+dentro delas, apenas os usuários do horário atual são selecionados. O envio é
+reivindicado idempotentemente por usuário, tipo e data, e a secundária é
+descartada quando não há hábitos pendentes. No app, as preferências ficam na
+tela Perfil, com seleção entre os quatro horários.
 
 ### Fase 6 — Gamificação
 - Ledger.
@@ -139,7 +145,7 @@ notificações falhas foi implementada (reenvio em até 30 minutos do horário
 configurado) e o relatório de homologação está em
 [docs/HOMOLOGACAO.md](HOMOLOGACAO.md). A publicação em produção foi concluída
 em 14/12/2026: `https://habit-app-production.fvclares.workers.dev`, com D1
-próprio, migrations `0001` a `0009`, secrets instalados e webhook do bot
+próprio, migrations `0001` a `0010`, secrets instalados e webhook do bot
 registrado.
 
 ## 3. Práticas obrigatórias
@@ -356,7 +362,7 @@ concorrentes.
 - Worker: `habit-app-staging`
 - URL: `https://habit-app-staging.fvclares.workers.dev`
 - D1: `habit-app-staging` (`f5e792cd-0158-46a2-a92c-b0f63dba3864`)
-- Migrations `0001` a `0009` aplicadas.
+- Migrations `0001` a `0010` aplicadas.
 - Secrets `TELEGRAM_BOT_TOKEN` e `TELEGRAM_WEBHOOK_SECRET` instalados.
 - Webhook registrado em `https://habit-app-staging.fvclares.workers.dev/api/v1/telegram/webhook`.
 - Bot: `Verde21bot`, com botão do menu apontando para a URL do Mini App.
@@ -366,7 +372,7 @@ concorrentes.
 - Worker: `habit-app-development`
 - URL: `https://habit-app-development.fvclares.workers.dev`
 - D1: `habit-app-development` (`b0e3b867-64e6-450a-8891-12a97fb32cc1`, região WEUR)
-- Migrations `0001` a `0009` aplicadas.
+- Migrations `0001` a `0010` aplicadas.
 - Secrets próprios instalados (arquivo local `.dev.vars.development`).
 - Webhook não registrado: o Telegram aceita um webhook por bot e o bot atual
   aponta para produção.
@@ -377,7 +383,7 @@ concorrentes.
 - URL: `https://habit-app-production.fvclares.workers.dev`
 - Versão publicada: `524dfc83-e810-4b9c-bac1-12e5e6770ef2`
 - D1: `habit-app-production` (`acc76318-52e8-46ff-b64d-d4bc2a3a487c`, região WEUR)
-- Migrations `0001` a `0009` aplicadas.
+- Migrations `0001` a `0010` aplicadas.
 - Secrets `TELEGRAM_BOT_TOKEN` e `TELEGRAM_WEBHOOK_SECRET` instalados (arquivo
   local `.dev.vars.production`).
 - Webhook registrado em `https://habit-app-production.fvclares.workers.dev/api/v1/telegram/webhook`.

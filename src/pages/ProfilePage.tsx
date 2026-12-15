@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import type { AuthenticatedUser } from "../../shared/types/api";
 import type { NotificationSettings } from "../../shared/types/notifications";
+import { NOTIFICATION_SLOTS } from "../../shared/lib/notifications";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -88,7 +89,7 @@ export function ProfilePage({
                   Lembrete principal
                 </span>
                 <span className="text-xs text-content-muted">
-                  Padrão: 08:00
+                  Padrão: 20:00
                 </span>
               </div>
               <button
@@ -113,8 +114,7 @@ export function ProfilePage({
 
             <label className="flex items-center justify-between gap-3">
               <span className="text-sm text-content-muted">Horário</span>
-              <input
-                type="time"
+              <select
                 value={settings.primaryTime}
                 onChange={(event) =>
                   setDraft((current) =>
@@ -124,7 +124,13 @@ export function ProfilePage({
                   )
                 }
                 className="min-h-11 rounded-control border border-border/60 bg-surface-elevated px-3 text-sm text-content outline-none focus:border-accent"
-              />
+              >
+                {NOTIFICATION_SLOTS.map((slot) => (
+                  <option key={slot} value={slot}>
+                    {slot}
+                  </option>
+                ))}
+              </select>
             </label>
 
             <div className="flex items-center justify-between gap-3">
@@ -133,7 +139,7 @@ export function ProfilePage({
                   Lembrete secundário
                 </span>
                 <span className="text-xs text-content-muted">
-                  Padrão: 20:00
+                  Padrão: 08:00
                 </span>
               </div>
               <button
@@ -158,8 +164,7 @@ export function ProfilePage({
 
             <label className="flex items-center justify-between gap-3">
               <span className="text-sm text-content-muted">Horário</span>
-              <input
-                type="time"
+              <select
                 value={settings.secondaryTime}
                 onChange={(event) =>
                   setDraft((current) =>
@@ -169,7 +174,13 @@ export function ProfilePage({
                   )
                 }
                 className="min-h-11 rounded-control border border-border/60 bg-surface-elevated px-3 text-sm text-content outline-none focus:border-accent"
-              />
+              >
+                {NOTIFICATION_SLOTS.map((slot) => (
+                  <option key={slot} value={slot}>
+                    {slot}
+                  </option>
+                ))}
+              </select>
             </label>
 
             {notifications.errorMessage ? (

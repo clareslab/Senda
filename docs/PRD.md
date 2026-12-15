@@ -92,10 +92,16 @@ Exibir também a contagem absoluta. Dias futuros não são falhas. Um dia comple
 ## 10. Notificações
 
 Padrões:
-- Principal: 08:00.
-- Secundária: 20:00.
-- Ambas configuráveis.
+- Principal: 20:00.
+- Secundária: 08:00.
+- Ambas configuráveis entre quatro horários fixos: `08:00`, `14:00`, `20:00` e
+  `22:00`.
 - Secundária pode ser desativada e só é enviada se houver hábitos pendentes.
+
+Decisão de produto (14/12/2026): o usuário escolhe apenas entre horários
+padronizados. Isso permite disparar o Cron apenas nas horas úteis dos lembretes
+e eliminar a varredura diária de todos os usuários, reduzindo o processamento
+do servidor.
 
 O bot só envia mensagens privadas depois que o usuário iniciar a conversa. Evitar duplicidade por usuário, tipo e data local.
 

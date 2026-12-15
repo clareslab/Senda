@@ -311,7 +311,7 @@ previsto na data).
 
 ### `GET /notifications/settings`
 Retorna horários e ativações. Na primeira consulta, cria as preferências com
-os padrões do PRD: principal às `08:00` e secundária às `20:00`, ambas ativas.
+os padrões do PRD: principal às `20:00` e secundária às `08:00`, ambas ativas.
 
 ```json
 {
@@ -319,9 +319,9 @@ os padrões do PRD: principal às `08:00` e secundária às `20:00`, ambas ativa
   "data": {
     "settings": {
       "primaryEnabled": true,
-      "primaryTime": "08:00",
+      "primaryTime": "20:00",
       "secondaryEnabled": true,
-      "secondaryTime": "20:00"
+      "secondaryTime": "08:00"
     }
   },
   "error": null
@@ -332,28 +332,34 @@ os padrões do PRD: principal às `08:00` e secundária às `20:00`, ambas ativa
 Body:
 ```json
 {
-  "primary_enabled": true,
-  "primary_time": "08:00",
-  "secondary_enabled": false,
-  "secondary_time": "20:00"
+  "primaryEnabled": true,
+  "primaryTime": "14:00",
+  "secondaryEnabled": false,
+  "secondaryTime": "08:00"
 }
 ```
 
 Regras:
 - Atualização parcial: envie apenas os campos que mudam.
 - Horários no formato `HH:MM`.
+- Apenas os quatro horários padronizados são aceitos: `08:00`, `14:00`, `20:00`
+  e `22:00`. Qualquer outro valor é recusado com `VALIDATION_ERROR`.
 - Os horários principal e secundário devem ser diferentes quando ambos estão
   ativos, para evitar lembretes redundantes.
 
 ### Envio programado
-As notificações são enviadas por um Cron do Worker a cada cinco minutos
-(`*/5 * * * *`), que processa cada usuário dentro da janela do horário
-configurado no fuso `America/Sao_Paulo`. O envio é idempotente por usuário,
-tipo e data local (`notification_history`), a secundária só é enviada quando
-existem hábitos pendentes no dia e falhas ficam registradas como `FAILED`.
-Uma falha é recuperada: o registro `FAILED` é reivindicado novamente em até
-30 minutos do horário configurado, com reivindicação atômica no D1. Envios
-`SENT` e `SKIPPED` nunca são repetidos.
+As notificações são enviadas por um Cron do Worker restrito aos horários
+padronizados (`0,5,10,15,20,25 0,1,10,11,16,17,22,23 * * *` em UTC, o que
+cobre as quatro opções nos fusos `UTC-3` e `UTC-2`). Cada execução calcula o
+horário local `America/Sao_Paulo`; fora das janelas dos lembretes a rotina
+encerra sem consultar o banco. Dentro da janela, apenas os usuários cujo
+horário configurado corresponde ao slot atual são selecionados.
+
+O envio é idempotente por usuário, tipo e data local (`notification_history`),
+a secundária só é enviada quando existem hábitos pendentes no dia e falhas ficam
+registradas como `FAILED`. Uma falha é recuperada: o registro `FAILED` é
+reivindicado novamente em até 30 minutos do horário configurado, com
+reivindicação atômica no D1. Envios `SENT` e `SKIPPED` nunca são repetidos.
 
 ## Gamificação
 

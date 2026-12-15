@@ -474,10 +474,13 @@ Os dois horários serão independentes.
 
 O padrão inicial será:
 
-- Lembrete principal: 08h00.
-- Segundo lembrete: 20h00.
+- Lembrete principal: 20h00.
+- Segundo lembrete: 08h00.
 
-O usuário poderá alterar esses horários.
+O usuário poderá escolher entre quatro horários padronizados: 08h00, 14h00,
+20h00 e 22h00. Essa restrição existe para reduzir a carga de processamento: o
+Cron dispara apenas nas horas dos lembretes e a rotina seleciona somente os
+usuários do horário atual, sem varrer todos os usuários a cada execução.
 
 ## 10.2. Lembrete principal
 
@@ -507,6 +510,11 @@ Exemplo:
 ## 10.4. Regras técnicas
 
 As notificações serão processadas por Cloudflare Cron Triggers.
+
+O Cron será disparado somente nas horas correspondentes aos quatro horários
+padronizados de lembrete. A rotina recalcula o horário local do usuário a cada
+execução: fora das janelas dos lembretes, o processamento termina sem consultar
+o banco; dentro delas, apenas os usuários do horário atual são selecionados.
 
 O sistema deverá:
 
@@ -892,6 +900,8 @@ Configurações de notificação.
 | secondary_time | TEXT |
 | created_at | TEXT |
 | updated_at | TEXT |
+
+primary_time e secondary_time aceitam apenas 08:00, 14:00, 20:00 e 22:00.
 
 ## 14.10. notification_history
 

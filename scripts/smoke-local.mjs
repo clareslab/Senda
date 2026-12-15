@@ -173,9 +173,9 @@ export async function runSmokeChecks({ baseUrl, initData }) {
         },
         body: JSON.stringify({
           primaryEnabled: true,
-          primaryTime: "08:00",
+          primaryTime: "20:00",
           secondaryEnabled: false,
-          secondaryTime: "20:00",
+          secondaryTime: "08:00",
         }),
       },
     );

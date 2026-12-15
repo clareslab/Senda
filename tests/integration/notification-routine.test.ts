@@ -141,14 +141,14 @@ describe("rotina de notificações", () => {
     });
   });
 
-  it("não envia fora do horário configurado", async () => {
+  it("não envia para usuários de outro horário", async () => {
     const telegramId = 6002;
     const sessionToken = await sessionFor(telegramId);
     await setSettings(sessionToken, {
       primaryEnabled: true,
-      primaryTime: "08:40",
+      primaryTime: "14:00",
       secondaryEnabled: false,
-      secondaryTime: "20:00",
+      secondaryTime: "08:00",
     });
 
     const sendMessage = vi.fn(
@@ -161,6 +161,66 @@ describe("rotina de notificações", () => {
     });
 
     expect(countCallsFor(sendMessage, telegramId)).toBe(0);
+  });
+
+  it("não faz nada fora dos horários padronizados", async () => {
+    const telegramId = 6007;
+    const sessionToken = await sessionFor(telegramId);
+    await setSettings(sessionToken, {
+      primaryEnabled: true,
+      primaryTime: "08:00",
+      secondaryEnabled: false,
+      secondaryTime: "20:00",
+    });
+
+    const sendMessage = vi.fn(
+      async () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", sendMessage);
+
+    const result = await runNotificationRoutine(testEnv, {
+      now: new Date("2026-12-16T15:00:00.000Z"),
+    });
+
+    expect(result.processed).toBe(0);
+    expect(result.sent).toBe(0);
+    expect(sendMessage).not.toHaveBeenCalled();
+
+    const userId = await userIdFor(telegramId);
+
+    expect(await listHistory(userId)).toHaveLength(0);
+  });
+
+  it("processa apenas os usuários do horário atual", async () => {
+    const firstTelegramId = 6008;
+    const secondTelegramId = 6009;
+    const firstSession = await sessionFor(firstTelegramId);
+    const secondSession = await sessionFor(secondTelegramId);
+
+    await setSettings(firstSession, {
+      primaryEnabled: true,
+      primaryTime: "08:00",
+      secondaryEnabled: false,
+      secondaryTime: "20:00",
+    });
+    await setSettings(secondSession, {
+      primaryEnabled: true,
+      primaryTime: "14:00",
+      secondaryEnabled: false,
+      secondaryTime: "08:00",
+    });
+
+    const sendMessage = vi.fn(
+      async () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", sendMessage);
+
+    await runNotificationRoutine(testEnv, {
+      now: new Date("2026-12-16T11:00:00.000Z"),
+    });
+
+    expect(countCallsFor(sendMessage, firstTelegramId)).toBe(1);
+    expect(countCallsFor(sendMessage, secondTelegramId)).toBe(0);
   });
 
   it("ignora a secundária quando não há hábitos pendentes", async () => {
@@ -234,7 +294,7 @@ describe("rotina de notificações", () => {
     const sessionToken = await sessionFor(telegramId);
     await setSettings(sessionToken, {
       primaryEnabled: true,
-      primaryTime: "08:50",
+      primaryTime: "08:00",
       secondaryEnabled: false,
       secondaryTime: "20:00",
     });
@@ -245,7 +305,7 @@ describe("rotina de notificações", () => {
     vi.stubGlobal("fetch", sendMessage);
 
     await runNotificationRoutine(testEnv, {
-      now: new Date("2026-12-16T11:50:00.000Z"),
+      now: new Date("2026-12-16T11:00:00.000Z"),
     });
 
     expect(countCallsFor(sendMessage, telegramId)).toBe(1);

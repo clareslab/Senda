@@ -286,7 +286,7 @@ describe("isolamento entre usuarios", () => {
       apiRequest("/api/v1/notifications/settings", {
         method: "PUT",
         sessionToken: sessionA,
-        body: { primaryTime: "06:30" },
+        body: { primaryTime: "14:00" },
       }),
       testEnv,
     );
@@ -299,7 +299,7 @@ describe("isolamento entre usuarios", () => {
       data: { settings: { primaryTime: string } };
     };
 
-    expect(payload.data.settings.primaryTime).toBe("08:00");
+    expect(payload.data.settings.primaryTime).toBe("20:00");
   });
 
   it("nao mistura registros no calendario de cada usuario", async () => {

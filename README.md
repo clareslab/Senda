@@ -56,10 +56,11 @@ dias anteriores, resumo do dia e calendário do mês. A tela Hoje permite marcar
 e corrigir realizeções; a tela Calendário mostra o progresso diário.
 
 **Fase 5 (Notificações) implementada.** Preferências de lembrete principal
-(08:00) e secundário (20:00) pela tela Perfil, envio por Cron do Worker a cada
-cinco minutos no fuso `America/Sao_Paulo`, envio idempotente por usuário, tipo e
-data local, secundária apenas quando há hábitos pendentes e histórico de
-entregas (`SENT`, `FAILED`, `SKIPPED`).
+(padrão 20:00) e secundário (padrão 08:00) pela tela Perfil, com seleção entre
+quatro horários fixos (08:00, 14:00, 20:00 e 22:00), envio por Cron do Worker
+restrito aos slots dos lembretes, envio idempotente por usuário, tipo e data
+local, secundária apenas quando há hábitos pendentes e histórico de entregas
+(`SENT`, `FAILED`, `SKIPPED`).
 
 **Fase 6 (Gamificação) implementada.** Ledger append-only com eventos
 idempotentes (`+10` por hábito realizado, `+20` por dia completo, `+50` a cada
@@ -79,7 +80,7 @@ hábito, desempenho por categoria e evolução da pontuação.
 isolamento multiusuário e recuperação de notificações em falha; smoke de 37
 checagens contra o ambiente remoto; produção publicada em
 `https://habit-app-production.fvclares.workers.dev` (D1
-`habit-app-production`, migrations `0001` a `0009`, secrets instalados e
+`habit-app-production`, migrations `0001` a `0010`, secrets instalados e
 webhook do bot registrado). O botão do menu do bot `Verde21bot` abre o Mini App
 em produção; o ambiente `development`
 (`https://habit-app-development.fvclares.workers.dev`) também está publicado
