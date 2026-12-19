@@ -8,7 +8,7 @@ import type {
   HabitLibraryItem,
   UpdateHabitPayload,
 } from "../../shared/types/habits";
-import { getTodayIso } from "../lib/dates";
+import { getTodayIso } from "../../shared/lib/dates";
 import { Badge } from "./ui/Badge";
 import { Button } from "./ui/Button";
 import { Modal } from "./ui/Modal";
