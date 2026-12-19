@@ -1,10 +1,13 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { AppShell } from "./app/AppShell";
-import { getSectionLabel, getSectionSubtitle } from "./app/navigation";
-import { ErrorState } from "./components/ErrorState";
-import { LoadingState } from "./components/LoadingState";
-import { useAppSection } from "./hooks/useAppSection";
+import {
+  DEFAULT_SECTION,
+  getSectionLabel,
+  getSectionSubtitle,
+  type AppSection,
+} from "./app/navigation";
+import { StatusState } from "./components/StatusState";
 import { useAuthenticatedUser } from "./hooks/useAuthenticatedUser";
 import { useHabits } from "./hooks/useHabits";
 import { CalendarPage } from "./pages/CalendarPage";
@@ -19,12 +22,12 @@ export function App() {
     initializeTelegram();
   }, []);
 
+  const [activeSection, selectSection] = useState<AppSection>(DEFAULT_SECTION);
   const {
     state: authState,
     isCompletingOnboarding,
     completeOnboarding,
   } = useAuthenticatedUser();
-  const { activeSection, selectSection } = useAppSection();
   const habitsState = useHabits(
     authState.status === "authenticated" ? authState.sessionToken : null,
   );
@@ -48,11 +51,15 @@ export function App() {
       hideNavigation={isOnboarding}
     >
       {authState.status === "loading" ? (
-        <LoadingState message="Validando sua autenticação do Telegram..." />
+        <StatusState
+          status="loading"
+          message="Validando sua autenticação do Telegram..."
+        />
       ) : null}
 
       {authState.status === "error" ? (
-        <ErrorState
+        <StatusState
+          status="error"
           title="Não foi possível validar sua sessão"
           message={authState.message}
           code={authState.code}
