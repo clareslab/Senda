@@ -685,7 +685,7 @@ impacto.
 
 ### 11.3 Risco baixo / dívida técnica
 
-9. **`src/app/AppLayout.tsx` é código morto** — `src/App.tsx` usa `AppShell`.
+9. **`src/app/AppLayout.tsx` removido na limpeza de nível 1** — o componente não é usado; `src/App.tsx` usa `AppShell`.
 10. **`src/lib/dates.ts` tem 1 linha** (reexport). `src/lib/habitStates.ts` e
     `src/lib/progress.ts` duplicam parte de `shared/lib`.
 11. **Endpoint `/analytics/monthly` existe no cliente mas não é consumido por
@@ -723,7 +723,7 @@ impacto.
 | 9 | `ON DELETE CASCADE` em `habit_logs`, `points_history`, `user_achievements` (migration `0010`) | pequeno |
 | 10 | Rate limiting básico por IP/token (D1 ou Cloudflare rate limiting rules) | médio |
 | 11 | Trilha de auditoria de escrita | médio |
-| 12 | Remover `AppLayout` e consolidar `src/lib/*` | pequeno |
+| 12 | Consolidar `src/lib/*` (análise de nível 2) | pequeno |
 
 ---
 
