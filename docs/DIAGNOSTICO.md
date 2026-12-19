@@ -723,7 +723,7 @@ impacto.
 | 9 | `ON DELETE CASCADE` em `habit_logs`, `points_history`, `user_achievements` (migration `0010`) | pequeno |
 | 10 | Rate limiting básico por IP/token (D1 ou Cloudflare rate limiting rules) | médio |
 | 11 | Trilha de auditoria de escrita | médio |
-| 12 | Consolidar `src/lib/*` (análise de nível 2) | pequeno |
+| 12 | Consolidar `src/lib/*` (análise de nível 2) | Em andamento; ver seção 15 |
 
 ---
 
@@ -779,3 +779,25 @@ mais provavelmente geram análise de valor:
 | `docs/HOMOLOGACAO.md` | Relatório de homologação: 18 critérios, cobertura, decisões, publicação | 116 |
 | `docs/DIAGNOSTICO.md` | Este diagnóstico técnico | — |
 | `prompts/PHASE-1-FOUNDATION.md` | Prompt original de arranque da Fase 1 | 83 |
+
+
+---
+
+## 15. Consolidação estrutural — Nível 2 (19/12/2026)
+
+Alterações realizadas diretamente na branch `main`:
+
+| Alteração | Resultado |
+|---|---|
+| Remoção de `src/lib/dates.ts` | Consumidores conhecidos passaram a importar diretamente de `shared/lib/dates` |
+| Consolidação de `ErrorState.tsx` e `LoadingState.tsx` | Substituídos por `src/components/StatusState.tsx`, com estados discriminados de loading e error |
+| Remoção de `src/hooks/useAppSection.ts` | Estado de navegação localizado diretamente em `src/App.tsx` |
+
+Os componentes de gráficos, editores, hooks de domínio, serviços e módulos de regras
+foram preservados. Eles possuem responsabilidades distintas e não devem ser
+fundidos apenas para reduzir a quantidade de arquivos.
+
+**Validação pendente:** as alterações foram gravadas no GitHub, mas não foi
+executado `npm run verify` nesta etapa. A remoção de `src/lib/dates.ts`
+depende de confirmar que não existem outros consumidores além dos arquivos
+atualizados. Antes de publicar, executar lint, typecheck, testes e build.
