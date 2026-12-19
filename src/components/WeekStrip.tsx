@@ -1,4 +1,4 @@
-import type { DayOption } from "../lib/dates";
+import type { DayOption } from "../../shared/lib/dates";
 
 interface WeekStripProps {
   days: DayOption[];
