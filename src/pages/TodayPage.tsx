@@ -10,7 +10,7 @@ import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ProgressBar } from "../components/ui/ProgressBar";
 import { SectionTitle } from "../components/ui/SectionTitle";
-import { buildWeekStrip, formatLongDate, getTodayIso } from "../lib/dates";
+import { buildWeekStrip, formatLongDate, getTodayIso } from "../../shared/lib/dates";
 import { formatProgressLabel } from "../lib/progress";
 import type { HabitsContext } from "../hooks/useHabits";
 import { useDailySummary } from "../hooks/useDailySummary";
