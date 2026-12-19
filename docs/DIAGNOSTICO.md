@@ -385,7 +385,7 @@ Verde21/
 ├── src/                                Frontend React
 │   ├── main.tsx                        Bootstrap React StrictMode
 │   ├── App.tsx                         Orquestra sessão, onboarding e abas
-│   ├── app/                            AppShell, AppLayout, BottomNavigation, navigation.ts
+│   ├── app/                            AppShell, BottomNavigation, navigation.ts
 │   ├── pages/                          TodayPage, CalendarPage, ProgressPage, ProfilePage, OnboardingPage
 │   ├── components/                     HabitEditor, HabitList, GoalEditor, WeekStrip, Error/Loading
 │   │   ├── charts/                     5 gráficos Recharts
