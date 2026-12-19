@@ -9,7 +9,20 @@ const stylesPath = resolve(projectRoot, "src", "styles", "index.css");
 
 const styles = readFileSync(stylesPath, "utf8");
 
-test("o design system define os tokens semânticos de superfície e conteúdo", () => {
+test("o design system define a paleta institucional do Verde21", () => {
+  for (const [token, color] of [
+    ["--brand-sand", "#EFE8DC"],
+    ["--brand-pine", "#1E4A3D"],
+    ["--brand-pumpkin", "#F07A2B"],
+  ]) {
+    assert.ok(
+      styles.includes(`${token}: ${color}`),
+      `cor institucional ausente ou incorreta: ${token}`,
+    );
+  }
+});
+
+test("o design system mapeia a paleta em tokens semânticos", () => {
   for (const token of [
     "--color-surface",
     "--color-surface-elevated",
@@ -21,6 +34,7 @@ test("o design system define os tokens semânticos de superfície e conteúdo", 
     "--color-accent",
     "--color-accent-content",
     "--color-link",
+    "--color-brand-highlight",
     "--color-success",
     "--color-warning",
     "--color-danger",
@@ -32,28 +46,9 @@ test("o design system define os tokens semânticos de superfície e conteúdo", 
   }
 });
 
-test("o design system usa as variáveis de tema do Telegram", () => {
-  for (const variable of [
-    "--tg-theme-bg-color",
-    "--tg-theme-secondary-bg-color",
-    "--tg-theme-section-bg-color",
-    "--tg-theme-header-bg-color",
-    "--tg-theme-text-color",
-    "--tg-theme-hint-color",
-    "--tg-theme-subtitle-text-color",
-    "--tg-theme-button-color",
-    "--tg-theme-button-text-color",
-    "--tg-theme-link-color",
-  ]) {
-    assert.ok(
-      styles.includes(`var(${variable}`),
-      `variável do Telegram ausente: ${variable}`,
-    );
-  }
-});
-
-test("o design system mantém contraste legível no modo escuro", () => {
-  assert.match(styles, /@media \(prefers-color-scheme: dark\)/);
-  assert.match(styles, /--color-success: var\(--app-success\)/);
+test("a identidade visual mantém contraste e cores de estado distintas", () => {
+  assert.match(styles, /color-scheme: light/);
+  assert.match(styles, /--color-content: var\(--brand-pine\)/);
+  assert.match(styles, /--color-accent-content: var\(--brand-sand\)/);
   assert.match(styles, /--color-danger: var\(--app-danger\)/);
 });
