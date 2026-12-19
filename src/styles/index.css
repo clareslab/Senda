@@ -1,34 +1,30 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light dark;
-  --app-success: #15803d;
-  --app-warning: #b45309;
-  --app-danger: #b91c1c;
-  --app-overlay: rgb(15 23 42 / 0.08);
-}
+  color-scheme: light;
+  --brand-sand: #EFE8DC;
+  --brand-pine: #1E4A3D;
+  --brand-pumpkin: #F07A2B;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --app-success: #4ade80;
-    --app-warning: #fbbf24;
-    --app-danger: #f87171;
-    --app-overlay: rgb(15 23 42 / 0.4);
-  }
+  --app-success: #1E4A3D;
+  --app-warning: #F07A2B;
+  --app-danger: #B42318;
+  --app-overlay: rgb(30 74 61 / 0.12);
 }
 
 @theme inline {
-  --color-surface: var(--tg-theme-bg-color, #f8fafc);
-  --color-surface-elevated: var(--tg-theme-secondary-bg-color, #ffffff);
-  --color-surface-section: var(--tg-theme-section-bg-color, #ffffff);
-  --color-surface-header: var(--tg-theme-header-bg-color, #f8fafc);
-  --color-border: var(--tg-theme-hint-color, #cbd5e1);
-  --color-content: var(--tg-theme-text-color, #0f172a);
-  --color-content-muted: var(--tg-theme-hint-color, #64748b);
-  --color-content-subtle: var(--tg-theme-subtitle-text-color, #94a3b8);
-  --color-accent: var(--tg-theme-button-color, #2563eb);
-  --color-accent-content: var(--tg-theme-button-text-color, #ffffff);
-  --color-link: var(--tg-theme-link-color, #2563eb);
+  --color-surface: var(--brand-sand);
+  --color-surface-elevated: #F8F5EF;
+  --color-surface-section: #E7DED0;
+  --color-surface-header: var(--brand-sand);
+  --color-border: #C9BFAF;
+  --color-content: var(--brand-pine);
+  --color-content-muted: #526B60;
+  --color-content-subtle: #718278;
+  --color-accent: var(--brand-pine);
+  --color-accent-content: var(--brand-sand);
+  --color-link: var(--brand-pine);
+  --color-brand-highlight: var(--brand-pumpkin);
   --color-success: var(--app-success);
   --color-warning: var(--app-warning);
   --color-danger: var(--app-danger);
@@ -44,8 +40,8 @@ body,
 
 body {
   margin: 0;
-  background-color: var(--tg-theme-bg-color, #f8fafc);
-  color: var(--tg-theme-text-color, #0f172a);
+  background-color: var(--brand-sand);
+  color: var(--brand-pine);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   padding-top: env(safe-area-inset-top);
